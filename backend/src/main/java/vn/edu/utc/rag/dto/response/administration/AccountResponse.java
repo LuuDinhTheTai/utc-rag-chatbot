@@ -1,4 +1,4 @@
-package vn.edu.utc.rag.dto.administration;
+package vn.edu.utc.rag.dto.response.administration;
 
 import java.time.Instant;
 import java.util.UUID;

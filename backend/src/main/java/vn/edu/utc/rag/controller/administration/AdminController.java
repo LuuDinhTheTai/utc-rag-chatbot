@@ -2,9 +2,10 @@ package vn.edu.utc.rag.controller.administration;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.administration.AccountStatusRequest;
+import vn.edu.utc.rag.dto.request.administration.RoleAssignmentRequest;
 import vn.edu.utc.rag.service.administration.AdminService;
 import vn.edu.utc.rag.validation.Input;
 
@@ -29,8 +30,9 @@ public class AdminController {
   }
 
   @PatchMapping("/accounts/{id}")
-  Object status(@PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest r) {
-    return service.status(Input.uuid(id), b, r);
+  Object status(
+      @PathVariable String id, @RequestBody AccountStatusRequest b, HttpServletRequest r) {
+    return service.status(Input.uuid(id), b.toMap(), r);
   }
 
   @GetMapping("/accounts/{id}/role-assignments")
@@ -40,8 +42,8 @@ public class AdminController {
 
   @PostMapping("/accounts/{id}/role-assignments")
   ResponseEntity<?> grant(
-      @PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest r) {
-    var result = service.grant(Input.uuid(id), b, r);
+      @PathVariable String id, @RequestBody RoleAssignmentRequest b, HttpServletRequest r) {
+    var result = service.grant(Input.uuid(id), b.toMap(), r);
     return ResponseEntity.created(URI.create("/api/v1/admin/role-assignments/" + result.id()))
         .body(result);
   }

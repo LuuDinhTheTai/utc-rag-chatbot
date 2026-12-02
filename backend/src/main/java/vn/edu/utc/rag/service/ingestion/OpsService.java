@@ -5,7 +5,7 @@ import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.edu.utc.rag.dto.ingestion.CrawlJobResult;
+import vn.edu.utc.rag.dto.response.ingestion.CrawlJobResult;
 import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.persistence.repository.query.OpsQueryRepository;
 import vn.edu.utc.rag.security.*;

@@ -5,6 +5,7 @@ import java.util.*;
 import org.springframework.http.*;
 import org.springframework.security.web.csrf.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.identity.AuthenticationRequest;
 import vn.edu.utc.rag.security.Access;
 import vn.edu.utc.rag.service.identity.IdentityService;
 
@@ -33,14 +34,14 @@ public class IdentityController {
 
   @PostMapping("/auth/accounts")
   ResponseEntity<?> register(
-      @RequestBody Map<String, Object> body, HttpServletRequest req, HttpServletResponse res) {
-    return ResponseEntity.status(201).body(service.authenticate(body, true, req, res));
+      @RequestBody AuthenticationRequest body, HttpServletRequest req, HttpServletResponse res) {
+    return ResponseEntity.status(201).body(service.authenticate(body.toMap(), true, req, res));
   }
 
   @PostMapping("/auth/sessions")
   Map<String, Object> login(
-      @RequestBody Map<String, Object> body, HttpServletRequest req, HttpServletResponse res) {
-    return service.authenticate(body, false, req, res);
+      @RequestBody AuthenticationRequest body, HttpServletRequest req, HttpServletResponse res) {
+    return service.authenticate(body.toMap(), false, req, res);
   }
 
   @DeleteMapping("/auth/sessions/current")

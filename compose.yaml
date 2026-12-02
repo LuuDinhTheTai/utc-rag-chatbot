@@ -153,6 +153,8 @@ services:
 
   database:
     image: pgvector/pgvector:0.8.7-pg17-trixie
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-utc_rag}
       POSTGRES_USER: ${POSTGRES_USER:-utc}

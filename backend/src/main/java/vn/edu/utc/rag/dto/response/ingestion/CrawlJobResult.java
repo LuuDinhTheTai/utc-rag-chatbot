@@ -1,4 +1,4 @@
-package vn.edu.utc.rag.dto.ingestion;
+package vn.edu.utc.rag.dto.response.ingestion;
 
 import java.util.Map;
 

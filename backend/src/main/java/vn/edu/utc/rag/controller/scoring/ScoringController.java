@@ -3,6 +3,7 @@ package vn.edu.utc.rag.controller.scoring;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.scoring.ScoreCalculationRequest;
 import vn.edu.utc.rag.service.scoring.ScoreRuleService;
 
 @RestController
@@ -20,8 +21,8 @@ public class ScoringController {
   }
 
   @PostMapping("/score-calculations")
-  Object calculate(@RequestBody Map<String, Object> b, HttpServletRequest req) {
-    return service.calculate(b, req);
+  Object calculate(@RequestBody ScoreCalculationRequest b, HttpServletRequest req) {
+    return service.calculate(b.toMap(), req);
   }
 
   private final ScoreRuleService service;

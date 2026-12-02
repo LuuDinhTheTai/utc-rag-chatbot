@@ -6,6 +6,8 @@ import java.net.URI;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.personality.CreatePersonalityAttemptRequest;
+import vn.edu.utc.rag.dto.request.personality.PersonalityAnswersRequest;
 import vn.edu.utc.rag.service.personality.PersonalityReportService;
 import vn.edu.utc.rag.service.personality.PersonalityService;
 import vn.edu.utc.rag.validation.Input;
@@ -22,8 +24,8 @@ public class PersonalityController {
   }
 
   @PostMapping("/personality-attempts")
-  ResponseEntity<?> create(@RequestBody Map<String, Object> b, HttpServletRequest req) {
-    var r = (Map<?, ?>) service.create(b, req);
+  ResponseEntity<?> create(@RequestBody CreatePersonalityAttemptRequest b, HttpServletRequest req) {
+    var r = (Map<?, ?>) service.create(b.toMap(), req);
     return ResponseEntity.created(URI.create("/api/v1/personality-attempts/" + r.get("id")))
         .body(r);
   }
@@ -40,8 +42,8 @@ public class PersonalityController {
 
   @PutMapping("/personality-attempts/{id}/answers")
   ResponseEntity<?> answers(
-      @PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest r) {
-    service.answers(Input.uuid(id), b, r);
+      @PathVariable String id, @RequestBody PersonalityAnswersRequest b, HttpServletRequest r) {
+    service.answers(Input.uuid(id), b.toMap(), r);
     return ResponseEntity.noContent().build();
   }
 

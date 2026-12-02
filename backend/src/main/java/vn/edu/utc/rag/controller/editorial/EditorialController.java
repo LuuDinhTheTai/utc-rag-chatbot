@@ -6,6 +6,9 @@ import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.utc.rag.common.http.EntityTags;
+import vn.edu.utc.rag.dto.request.common.PublicationRequest;
+import vn.edu.utc.rag.dto.request.editorial.CreateEditorialItemRequest;
+import vn.edu.utc.rag.dto.request.editorial.EditorialDraftRequest;
 import vn.edu.utc.rag.service.editorial.EditorialService;
 import vn.edu.utc.rag.validation.Input;
 
@@ -27,8 +30,10 @@ public class EditorialController {
 
   @PostMapping
   ResponseEntity<?> create(
-      @PathVariable String kind, @RequestBody Map<String, Object> body, HttpServletRequest req) {
-    var r = service.create(kind, body, req);
+      @PathVariable String kind,
+      @RequestBody CreateEditorialItemRequest body,
+      HttpServletRequest req) {
+    var r = service.create(kind, body.toMap(), req);
     return ResponseEntity.created(URI.create(req.getRequestURI() + "/" + r.get("id"))).body(r);
   }
 
@@ -46,9 +51,9 @@ public class EditorialController {
   ResponseEntity<?> draft(
       @PathVariable String kind,
       @PathVariable String id,
-      @RequestBody Map<String, Object> body,
+      @RequestBody EditorialDraftRequest body,
       HttpServletRequest req) {
-    var r = service.save(kind, Input.id(id), null, null, body, req);
+    var r = service.save(kind, Input.id(id), null, null, body.toMap(), req);
     return ResponseEntity.created(URI.create(req.getRequestURI() + "/" + r.get("id")))
         .eTag(EntityTags.etag(r.get("lock_version"), "version"))
         .body(r);
@@ -70,9 +75,9 @@ public class EditorialController {
       @PathVariable String id,
       @PathVariable String version,
       @RequestHeader(value = "If-Match", required = false) String expected,
-      @RequestBody Map<String, Object> body,
+      @RequestBody EditorialDraftRequest body,
       HttpServletRequest req) {
-    var r = service.save(kind, Input.id(id), Input.id(version), expected, body, req);
+    var r = service.save(kind, Input.id(id), Input.id(version), expected, body.toMap(), req);
     return ResponseEntity.ok().eTag(EntityTags.etag(r.get("lock_version"), "version")).body(r);
   }
 
@@ -87,9 +92,9 @@ public class EditorialController {
       @PathVariable String kind,
       @PathVariable String id,
       @RequestHeader(value = "If-Match", required = false) String expected,
-      @RequestBody Map<String, Object> body,
+      @RequestBody PublicationRequest body,
       HttpServletRequest req) {
-    return publicationResponse(service.publish(kind, Input.id(id), expected, body, req));
+    return publicationResponse(service.publish(kind, Input.id(id), expected, body.toMap(), req));
   }
 
   private ResponseEntity<?> publicationResponse(Map<String, Object> row) {

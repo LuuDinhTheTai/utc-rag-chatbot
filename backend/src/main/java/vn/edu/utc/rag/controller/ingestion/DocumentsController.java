@@ -1,12 +1,16 @@
 package vn.edu.utc.rag.controller.ingestion;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import vn.edu.utc.rag.common.http.EntityTags;
+import vn.edu.utc.rag.dto.request.common.PublicationRequest;
+import vn.edu.utc.rag.dto.request.ingestion.CreateProgramRequest;
+import vn.edu.utc.rag.dto.request.ingestion.RevokeDocumentRequest;
+import vn.edu.utc.rag.dto.request.ingestion.UploadDocumentRequest;
 import vn.edu.utc.rag.service.ingestion.DocumentService;
 import vn.edu.utc.rag.service.ingestion.ProgramService;
 import vn.edu.utc.rag.validation.Input;
@@ -16,8 +20,8 @@ import vn.edu.utc.rag.validation.Input;
 public class DocumentsController {
 
   @PostMapping("/programs")
-  ResponseEntity<?> program(@RequestBody Map<String, Object> b, HttpServletRequest req) {
-    var row = service.program(b, req);
+  ResponseEntity<?> program(@RequestBody CreateProgramRequest b, HttpServletRequest req) {
+    var row = service.program(b.toMap(), req);
     return ResponseEntity.created(URI.create("/api/v1/editorial/programs/" + row.get("id")))
         .body(row);
   }
@@ -34,13 +38,11 @@ public class DocumentsController {
 
   @PostMapping(value = "/document-revisions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   ResponseEntity<?> upload(
-      @RequestPart("file") MultipartFile file,
-      @RequestParam String title,
-      @RequestParam("official_url") String url,
-      @RequestParam(value = "campus_code", required = false) String campus,
-      @RequestParam(required = false) Integer year,
-      HttpServletRequest req) {
-    var row = (Map<?, ?>) documents.upload(file, title, url, campus, year, req);
+      @Valid @ModelAttribute UploadDocumentRequest body, HttpServletRequest req) {
+    var row =
+        (Map<?, ?>)
+            documents.upload(
+                body.file(), body.title(), body.officialUrl(), body.campusCode(), body.year(), req);
     return ResponseEntity.accepted()
         .location(URI.create("/api/v1/editorial/document-revisions/" + row.get("id")))
         .body(row);
@@ -66,15 +68,15 @@ public class DocumentsController {
   ResponseEntity<?> publish(
       @PathVariable String id,
       @RequestHeader(value = "If-Match", required = false) String expected,
-      @RequestBody Map<String, Object> b,
+      @RequestBody PublicationRequest b,
       HttpServletRequest req) {
-    return publicationResponse(documents.publish(Input.id(id), expected, b, req));
+    return publicationResponse(documents.publish(Input.id(id), expected, b.toMap(), req));
   }
 
   @PutMapping("/document-revisions/{id}/revocation")
   Object revoke(
-      @PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest req) {
-    return documents.revoke(Input.id(id), b, req);
+      @PathVariable String id, @RequestBody RevokeDocumentRequest b, HttpServletRequest req) {
+    return documents.revoke(Input.id(id), b.toMap(), req);
   }
 
   private final ProgramService service;

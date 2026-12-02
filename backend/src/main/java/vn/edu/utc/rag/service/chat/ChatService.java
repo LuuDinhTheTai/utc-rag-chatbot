@@ -5,7 +5,7 @@ import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.edu.utc.rag.dto.chat.ChatTurnResult;
+import vn.edu.utc.rag.dto.response.chat.ChatTurnResult;
 import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.integration.ollama.OllamaClient;
 import vn.edu.utc.rag.persistence.repository.query.ChatQueryRepository;

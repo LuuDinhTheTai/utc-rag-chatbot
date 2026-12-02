@@ -6,6 +6,9 @@ import java.time.*;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.chat.CreateConversationRequest;
+import vn.edu.utc.rag.dto.request.chat.MessageFeedbackRequest;
+import vn.edu.utc.rag.dto.request.chat.SendMessageRequest;
 import vn.edu.utc.rag.security.*;
 import vn.edu.utc.rag.service.chat.ChatService;
 
@@ -14,8 +17,8 @@ import vn.edu.utc.rag.service.chat.ChatService;
 public class ChatController {
 
   @PostMapping("/conversations")
-  ResponseEntity<?> create(@RequestBody Map<String, Object> b, HttpServletRequest req) {
-    var row = service.create(b, req);
+  ResponseEntity<?> create(@RequestBody CreateConversationRequest b, HttpServletRequest req) {
+    var row = service.create(b.toMap(), req);
     return ResponseEntity.created(URI.create("/api/v1/conversations/" + row.get("id"))).body(row);
   }
 
@@ -47,8 +50,8 @@ public class ChatController {
 
   @PostMapping("/conversations/{id}/messages")
   ResponseEntity<?> send(
-      @PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest req) {
-    var result = service.send(id, b, req);
+      @PathVariable String id, @RequestBody SendMessageRequest b, HttpServletRequest req) {
+    var result = service.send(id, b.toMap(), req);
     return ResponseEntity.status(result.replayed() ? 200 : 201).body(result.turn());
   }
 
@@ -56,9 +59,9 @@ public class ChatController {
   ResponseEntity<?> feedback(
       @PathVariable String id,
       @PathVariable String message,
-      @RequestBody Map<String, Object> b,
+      @RequestBody MessageFeedbackRequest b,
       HttpServletRequest req) {
-    service.feedback(id, message, b, req);
+    service.feedback(id, message, b.toMap(), req);
     return ResponseEntity.noContent().build();
   }
 

@@ -5,6 +5,7 @@ import java.net.URI;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.dto.request.ingestion.CreateCrawlJobRequest;
 import vn.edu.utc.rag.security.*;
 import vn.edu.utc.rag.service.ingestion.OpsService;
 
@@ -28,8 +29,8 @@ public class OpsController {
   }
 
   @PostMapping("/crawl-jobs")
-  ResponseEntity<?> create(@RequestBody Map<String, Object> b, HttpServletRequest req) {
-    var result = service.create(b, req);
+  ResponseEntity<?> create(@RequestBody CreateCrawlJobRequest b, HttpServletRequest req) {
+    var result = service.create(b.toMap(), req);
     var job = result.job();
     var location = URI.create("/api/v1/ops/crawl-jobs/" + job.get("id"));
     if (result.alreadyActive())
