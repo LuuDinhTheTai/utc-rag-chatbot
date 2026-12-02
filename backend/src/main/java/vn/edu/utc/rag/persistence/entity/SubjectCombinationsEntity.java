@@ -2,7 +2,13 @@ package vn.edu.utc.rag.persistence.entity;
 
 import jakarta.persistence.*;
 import java.util.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
 @Entity
 @Table(name = "subject_combinations")
 public class SubjectCombinationsEntity {
@@ -12,22 +18,6 @@ public class SubjectCombinationsEntity {
   @Column(name = "id", columnDefinition = "smallint")
   private Short id;
 
-  public Short getId() {
-    return id;
-  }
-
-  public void setId(Short value) {
-    this.id = value;
-  }
-
   @Column(name = "code", columnDefinition = "text")
   private String code;
-
-  public String getCode() {
-    return code;
-  }
-
-  public void setCode(String value) {
-    this.code = value;
-  }
 }
