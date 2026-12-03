@@ -40,6 +40,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      database-seed:
+        condition: service_completed_successfully
       ai:
         condition: service_healthy
     healthcheck:
@@ -149,6 +151,24 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    networks: [utc]
+
+  database-seed:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    entrypoint: ["/bin/sh", "/seed/scripts/seed.sh"]
+    environment:
+      PGHOST: database
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:-utc_rag}
+      PGUSER: ${POSTGRES_USER:-utc}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-false}
+    volumes:
+      - ./database:/seed:ro
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: "no"
     networks: [utc]
 
   database:

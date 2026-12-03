@@ -1,0 +1,959 @@
+[
+  {
+    "admission_code": "GHA01",
+    "program_code": "7220201",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "D01",
+      "D09",
+      "D10"
+    ],
+    "conditions": "PT3, thí sinh phải chọn thi môn tiếng Anh trong phần thi thứ ba;"
+  },
+  {
+    "admission_code": "GHA02",
+    "program_code": "7460112",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA03",
+    "program_code": "7310101",
+    "quota": 75,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA04",
+    "program_code": "7340101",
+    "quota": 70,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA05",
+    "program_code": "7340201",
+    "quota": 65,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA06",
+    "program_code": "7340301",
+    "quota": 70,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA07",
+    "program_code": "7810103",
+    "quota": 70,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA08",
+    "program_code": "7840101",
+    "quota": 120,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA09",
+    "program_code": "7840104",
+    "quota": 140,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA10",
+    "program_code": "7510605",
+    "quota": 65,
+    "methods": [
+      "PT1",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA11",
+    "program_code": "7580301",
+    "quota": 120,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA12",
+    "program_code": "7580302",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA13",
+    "program_code": "7480101",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA14",
+    "program_code": "7480201",
+    "quota": 180,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA15",
+    "program_code": "7480107",
+    "quota": 40,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA16",
+    "program_code": "7520103",
+    "quota": 75,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D07",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D07 (PT1), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA17",
+    "program_code": "7520114",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D07",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA18",
+    "program_code": "7520115",
+    "quota": 70,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D07",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D07 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA19",
+    "program_code": "7520116",
+    "quota": 150,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D07",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA20",
+    "program_code": "7520130",
+    "quota": 180,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D07",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D07 (PT1), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA21",
+    "program_code": "7520201",
+    "quota": 70,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA22",
+    "program_code": "7520207",
+    "quota": 140,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA23",
+    "program_code": "7520216",
+    "quota": 130,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA23TM",
+    "program_code": "7520216- GTTM",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA24",
+    "program_code": "7520107",
+    "quota": 65,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA25",
+    "program_code": "7520320",
+    "quota": 55,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "B00",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "Tổ hợp D01 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA26",
+    "program_code": "7580215",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA27",
+    "program_code": "7580101",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "V00",
+      "V01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA28",
+    "program_code": "7580201",
+    "quota": 170,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "D07"
+    ],
+    "conditions": "Tổ hợp D01 và D07 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA29",
+    "program_code": "7580210",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "D07"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA30",
+    "program_code": "7580106",
+    "quota": 55,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "Tổ hợp D01 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA31",
+    "program_code": "7580202",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA32",
+    "program_code": "7580205",
+    "quota": 550,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA33",
+    "program_code": "7480106",
+    "quota": 120,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "- PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên; - Đáp ứng yêu cầu về chuẩn CTĐT theo quy định của Bộ GD&ĐT."
+  },
+  {
+    "admission_code": "GHA22BD",
+    "program_code": "7520207- BD",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA08DS",
+    "program_code": "7840101- ĐS",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": "Đáp ứng yêu cầu chuẩn CTĐT về đường sắt theo quy định của Bộ GD&ĐT"
+  },
+  {
+    "admission_code": "GHA19DS",
+    "program_code": "7520116- ĐS",
+    "quota": 75,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "-PT3 và tổ hợp D01 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên; -Đáp ứng yêu cầu chuẩn CTĐT về đường sắt theo quy định của Bộ GD&ĐT"
+  },
+  {
+    "admission_code": "GHA32DS",
+    "program_code": "7580205- ĐS",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA21DS",
+    "program_code": "7520201- ĐS",
+    "quota": 65,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "-PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên; - Đáp ứng yêu cầu chuẩn CTĐT về đường sắt theo quy định của Bộ GD&ĐT"
+  },
+  {
+    "admission_code": "GHA23DS",
+    "program_code": "7520216- ĐS",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA28QT1",
+    "program_code": "7580201 QT1",
+    "quota": 60,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "D07"
+    ],
+    "conditions": "PT3 và tổ hợp D01, D07 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA28QT2",
+    "program_code": "7580201 QT2",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "D07"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA32QT1",
+    "program_code": "7580205 QT1",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D03",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D03 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA32QT2",
+    "program_code": "7580205 QT2",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D01 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA32QT3",
+    "program_code": "7580205 QT3",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA14QT",
+    "program_code": "7480201 QT",
+    "quota": 90,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA16QT",
+    "program_code": "7520103 QT",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "D07",
+      "X06"
+    ],
+    "conditions": "PT3 và tổ hợp D07 (PT1, PT2), thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA20QT",
+    "program_code": "7520130 QT",
+    "quota": 90,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "D07",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA11QT",
+    "program_code": "7580301 QT",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA12QT",
+    "program_code": "7580302 QT",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01",
+      "X06"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA22QT",
+    "program_code": "7520207 QT",
+    "quota": 50,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3",
+      "PT4"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "C01",
+      "X06"
+    ],
+    "conditions": "PT3, thí sinh có học môn Vật lý với điểm trung bình 3 năm THPT từ 5.5 trở lên."
+  },
+  {
+    "admission_code": "GHA04QT",
+    "program_code": "7340101 QT",
+    "quota": 90,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA06QT",
+    "program_code": "7340301 QT",
+    "quota": 90,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  },
+  {
+    "admission_code": "GHA10QT",
+    "program_code": "7510605 QT",
+    "quota": 45,
+    "methods": [
+      "PT1",
+      "PT2",
+      "PT3"
+    ],
+    "combinations": [
+      "A00",
+      "A01",
+      "D01",
+      "C01"
+    ],
+    "conditions": null
+  }
+]

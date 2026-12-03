@@ -158,17 +158,13 @@ public class CatalogQueryRepository {
   }
 
   public static final String PROGRAMS =
-      "SELECT p.*,coalesce((SELECT cv.source FROM program_offerings po JOIN api_curricula cv"
-          + " ON cv.program_offering_id=po.id WHERE po.program_id=p.id ORDER BY po.id LIMIT 1),"
-          + " (SELECT o.source FROM ("
-          + OPTIONS
-          + ") o JOIN program_offerings po ON po.id=o.program_offering_id WHERE po.program_id=p.id"
-          + " ORDER BY po.id LIMIT 1)) AS source FROM programs p WHERE EXISTS (SELECT 1 FROM"
+      "SELECT p.* FROM programs p WHERE EXISTS (SELECT 1 FROM"
           + " program_offerings po JOIN api_curricula cv ON cv.program_offering_id=po.id WHERE"
           + " po.program_id=p.id) OR EXISTS (SELECT 1 FROM ("
           + OPTIONS
-          + ") o JOIN program_offerings po ON po.id=o.program_offering_id WHERE"
-          + " po.program_id=p.id)";
+          + ") o JOIN program_offerings po ON po.id=o.program_offering_id WHERE po.program_id=p.id)"
+          + " OR EXISTS (SELECT 1 FROM program_offerings po WHERE po.program_id=p.id AND"
+          + " po.listed)";
 
   public Object programs(QueryPage req) {
     var args = new HashMap<String, Object>();
@@ -191,7 +187,7 @@ public class CatalogQueryRepository {
           " AND (EXISTS (SELECT 1 FROM api_curricula cv WHERE cv.program_offering_id=po.id)"
               + " OR EXISTS (SELECT 1 FROM ("
               + OPTIONS
-              + ") o WHERE o.program_offering_id=po.id)))";
+              + ") o WHERE o.program_offering_id=po.id) OR po.listed))";
     }
     return list(sql, args, req, Map.of("field_code", "f.code"));
   }
@@ -201,9 +197,10 @@ public class CatalogQueryRepository {
   }
 
   public static final String OFFERINGS =
-      "SELECT po.*,p.code AS program_code,p.name AS program_name,ca.code AS campus_code,cv.source"
-          + " FROM program_offerings po JOIN programs p ON p.id=po.program_id JOIN campuses ca ON"
-          + " ca.id=po.campus_id JOIN api_curricula cv ON cv.program_offering_id=po.id";
+      "SELECT po.*,p.code AS program_code,p.name AS program_name,ca.code AS campus_code"
+          + " FROM program_offerings po JOIN programs p ON p.id=po.program_id JOIN campuses ca"
+          + " ON ca.id=po.campus_id WHERE po.listed OR EXISTS"
+          + " (SELECT 1 FROM api_curricula cv WHERE cv.program_offering_id=po.id)";
 
   public Object offerings(QueryPage req) {
     return list(

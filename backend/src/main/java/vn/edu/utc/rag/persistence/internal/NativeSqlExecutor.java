@@ -47,6 +47,10 @@ public class NativeSqlExecutor {
                         "scoring_config",
                         "score_weights",
                         "formula_config",
+                        "admission_methods",
+                        "combination_codes",
+                        "program_tags",
+                        "displayed_cutoff",
                         "details")
                     .contains(name)) {
               try {

@@ -21,10 +21,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.*;
 import org.springframework.transaction.annotation.Transactional;
-import vn.edu.utc.rag.exception.ApiException;
-import vn.edu.utc.rag.integration.ollama.OllamaClient;
 import vn.edu.utc.rag.configuration.security.Access;
 import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.integration.ollama.OllamaClient;
 
 /**
  * Real PostgreSQL tests. The runner creates a disposable database, never the development database.
@@ -65,6 +65,111 @@ class BackendIntegrationTest {
 
   @Autowired vn.edu.utc.rag.persistence.repository.DocumentChunksRepository chunkRepository;
   @Autowired jakarta.persistence.EntityManager entityManager;
+
+  @Autowired vn.edu.utc.rag.persistence.repository.ProgramOfferingsRepository offeringRepository;
+
+  @Test
+  void seededProgramsUseOfferingsWithoutSourceTable() throws Exception {
+    var programs = get("/programs?campus_code=GHA&year=2026&limit=100", student, 200).path("data");
+    assertThat(programs.size()).isEqualTo(54);
+    var offerings =
+        get("/program-offerings?campus_code=GHA&year=2026&limit=100", student, 200).path("data");
+    assertThat(offerings.size()).isEqualTo(54);
+    var offering = offerings.get(0);
+    assertThat(offering.has("source")).isFalse();
+    assertThat(offering.path("admission_methods").isArray()).isTrue();
+    assertThat(offering.path("displayed_cutoff").path("year").asInt()).isEqualTo(2026);
+    var entry = offeringRepository.findById(offering.path("id").asLong()).orElseThrow();
+    assertThat(entry.getCombinationCodes()).isNotEmpty();
+    assertThat(entry.getDisplayedCutoff()).containsKey("score");
+    assertThat(offeringRepository.findById(Long.MAX_VALUE)).isEmpty();
+    var detail = get("/programs/" + programs.get(0).path("id").asText(), student, 200);
+    assertThat(detail.has("source")).isFalse();
+    assertThat(
+            get("/programs?campus_code=GHA&year=2025&limit=100", student, 200).path("data").size())
+        .isZero();
+    get("/program-offerings/" + offering.path("id").asText() + "/curriculum", student, 404);
+  }
+
+  @Test
+  void seededModulesAreUsableThroughTheirPublicEndpoints() throws Exception {
+    var scope = "?campus_code=GHA&year=2026";
+    var cycle = get("/admission-cycles" + scope, student, 200).path("data").get(0);
+    String cyclePath = "/admission-cycles/" + cycle.path("id").asText();
+    assertThat(get(cyclePath + "/methods", student, 200).path("data").size()).isEqualTo(4);
+    var option =
+        get(cyclePath + "/options?program_code=7480201&method_code=PT1", student, 200)
+            .path("data")
+            .get(0);
+    assertThat(option.path("total_quota").asInt()).isEqualTo(180);
+    assertThat(
+            get(
+                    "/admission-options/" + option.path("id").asText() + "/subject-combinations",
+                    student,
+                    200)
+                .path("data")
+                .size())
+        .isEqualTo(4);
+
+    var rules = get("/score-rules" + scope, student, 200).path("data");
+    assertThat(rules.size()).isEqualTo(4);
+    var rule = get("/score-rules" + scope + "&method_code=PT1", student, 200).path("data").get(0);
+    var score =
+        post(
+            "/score-calculations",
+            Map.of(
+                "rule_version_id", rule.path("version_id").asText(),
+                "inputs",
+                    List.of(
+                        Map.of("input_code", "MATH", "numeric_value", "9"),
+                        Map.of("input_code", "SUBJECT_2", "numeric_value", "8"),
+                        Map.of("input_code", "SUBJECT_3", "numeric_value", "7"))),
+            student,
+            200);
+    assertThat(score.path("total").asText()).isEqualTo("24.75");
+
+    var questionnaire = get("/questionnaires?q=HOLLAND_VI", student, 200).path("data").get(0);
+    var quizVersion = questionnaire.path("version_id").asText();
+    String attempt =
+        post("/personality-attempts", Map.of("questionnaire_version_id", quizVersion), student, 201)
+            .path("id")
+            .asText();
+    var questions =
+        get("/personality-attempts/" + attempt + "/questions?limit=100", student, 200).path("data");
+    assertThat(questions.size()).isEqualTo(18);
+    var answers = new ArrayList<Map<String, String>>();
+    for (var question : questions) {
+      assertThat(question.path("options").size()).isEqualTo(5);
+      answers.add(
+          Map.of(
+              "question_id",
+              question.path("id").asText(),
+              "option_id",
+              question.path("options").get(4).path("id").asText()));
+    }
+    put(
+        "/personality-attempts/" + attempt + "/answers",
+        Map.of("answers", answers),
+        student,
+        null,
+        204);
+    post("/personality-attempts/" + attempt + "/result", Map.of(), student, 201);
+    assertThat(
+            get("/personality-attempts/" + attempt + "/recommendations", student, 200)
+                .path("data")
+                .isEmpty())
+        .isFalse();
+
+    assertThat(get("/guides" + scope, student, 200).path("data").size()).isEqualTo(2);
+    assertThat(get("/schedule-events" + scope, student, 200).path("data").size()).isEqualTo(2);
+    assertThat(get("/financial-policies" + scope, student, 200).path("data").size()).isEqualTo(3);
+    assertThat(
+            db.list(
+                "SELECT r.role_code FROM role_assignments r JOIN users u ON u.id=r.user_id"
+                    + " WHERE u.email LIKE 'seed-%@example.invalid' AND u.status='LOCKED'",
+                Map.of()))
+        .hasSize(5);
+  }
 
   @Test
   void jpaMappingsCompositeKeysAndVectorRoundTrip() {
@@ -603,7 +708,8 @@ class BackendIntegrationTest {
             "/program-offerings",
             "/guides",
             "/financial-policies",
-            "/score-rules")) assertThat(get(path, student, 200).path("data").size()).isZero();
+            "/score-rules"))
+      assertThat(get(path + "?campus_code=TEST_HN", student, 200).path("data").size()).isZero();
     get("/program-offerings/" + offering + "/curriculum", student, 404);
   }
 

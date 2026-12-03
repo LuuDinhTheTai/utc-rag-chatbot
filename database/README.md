@@ -1,6 +1,9 @@
 # Database initialization
 
-Schema PostgreSQL 17 + pgvector theo [ERD v2](https://docs.google.com/document/d/1kbIAin0fkSU_GHSKbgv844z5YnWNPqhKnPp23NAzFNc/edit?tab=t.c7z7a746a2sk), gồm 48 bảng. Không seed dữ liệu.
+Schema PostgreSQL 17 + pgvector theo [ERD v2](https://docs.google.com/document/d/1kbIAin0fkSU_GHSKbgv844z5YnWNPqhKnPp23NAzFNc/edit?tab=t.c7z7a746a2sk), gồm 48 bảng. Dataset chương trình đào tạo được seed trực tiếp vào các bảng nghiệp vụ.
+
+**Dataset 54 chương trình UTC được tự seed khi chạy Docker**, kể cả volume đã tồn tại.
+Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md).
 
 - `init/001-enable-vector.sql`: bật extension vector, giữ nguyên từ scaffold.
 - `init/002-schema.sql`: tạo bảng, PK/UK/FK, khóa ngoại ghép và indexes FK.
@@ -8,6 +11,9 @@ Schema PostgreSQL 17 + pgvector theo [ERD v2](https://docs.google.com/document/d
   đồng thời, chống job đang hoạt động bị trùng và liên kết lượt chat.
 - `init/004-public-views.sql`: view truy vấn công khai, loại dữ liệu có nguồn bị thu hồi.
 - `tests/verify-schema.sql`: kiểm tra các ràng buộc bằng fixtures trong transaction rollback.
+- `init/011-program-offering-details.sql`: bổ sung thông tin tuyển sinh vào `program_offerings`, chuyển dữ liệu và bỏ bảng nguồn cũ nếu đã tồn tại.
+- `init/012-seed-unipath-gha.sql`: seed offline 54 chương trình, có thể chạy lại.
+- `init/013-seed-utc-modules.sql`: dữ liệu sáu module cho Hà Nội (GHA), kỳ 2026.
 
 ## Volume mới
 
@@ -16,7 +22,8 @@ docker compose up -d database
 ```
 
 PostgreSQL tự chạy các file trong `init/` theo thứ tự tên khi volume rỗng.
-Compose vẫn có đúng 5 services; không có migration service mới.
+Khi chạy toàn bộ dự án, dịch vụ một lần `database-seed` áp dụng 011–013 trước backend.
+Với volume mới, các file này cũng chạy theo cơ chế init chuẩn của PostgreSQL.
 
 ## Volume đã tồn tại, chưa có bảng nghiệp vụ
 
@@ -66,4 +73,5 @@ trong transaction kiểm tra, không thay đổi sequence identity hoặc lưu d
   không tự suy diễn cascade từ nét Mermaid.
 - `document_chunks.embedding` là `vector(768)`. Chưa thêm HNSW/IVFFlat vì ERD
   chưa quy định distance metric hay workload. Index hiện có phục vụ PK/UK/FK.
-- Chỉ tạo cấu trúc database; chưa triển khai authentication, API, RAG hay crawler.
+- Dataset dùng `programs` và `program_offerings`, không tạo bảng nguồn riêng
+  hoặc chương trình học/tài liệu chính thức giả.
