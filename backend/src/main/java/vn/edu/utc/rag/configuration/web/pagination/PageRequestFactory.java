@@ -1,9 +1,9 @@
-package vn.edu.utc.rag.web.pagination;
+package vn.edu.utc.rag.configuration.web.pagination;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
+import vn.edu.utc.rag.configuration.security.Access;
 import vn.edu.utc.rag.persistence.query.QueryPage;
-import vn.edu.utc.rag.security.Access;
 
 @Component
 public class PageRequestFactory {

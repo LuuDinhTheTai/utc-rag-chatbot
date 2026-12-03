@@ -1,41 +1,31 @@
 package vn.edu.utc.rag.persistence.repository;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
-import vn.edu.utc.rag.persistence.entity.*;
+import vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity;
 
 public interface DocumentRevisionsRepository
     extends JpaRepository<DocumentRevisionsEntity, Long>,
-        org.springframework.data.jpa.repository.JpaSpecificationExecutor<DocumentRevisionsEntity> {
-
-  default java.util.List<DocumentRevisionsEntity> findPublishedVerifiedSourceForRead(Long id) {
-    return findAllByIdAndStatusAndSourceVerifiedTrueAndRevokedAtIsNull(id, "PUBLISHED");
-  }
-
-  default Long countPublishedVerifiedSources() {
-    return countByStatusAndSourceVerifiedTrueAndRevokedAtIsNull("PUBLISHED");
-  }
+        JpaSpecificationExecutor<DocumentRevisionsEntity> {
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  java.util.List<DocumentRevisionsEntity> findLockedById(Long id);
-
-  default java.util.List<DocumentRevisionsEntity> findPublishedByDocumentId(Long d) {
-    return findAllByDocumentIdAndStatus(d, "PUBLISHED");
-  }
+  Optional<DocumentRevisionsEntity> findLockedById(Long id);
 
   @Lock(LockModeType.PESSIMISTIC_READ)
-  java.util.List<DocumentRevisionsEntity>
-      findAllByIdAndStatusAndSourceVerifiedTrueAndRevokedAtIsNull(Long id, String statusValue);
+  Optional<DocumentRevisionsEntity> findByIdAndStatusAndSourceVerifiedTrueAndRevokedAtIsNull(
+      Long id, String statusValue);
 
   Long countByStatusAndSourceVerifiedTrueAndRevokedAtIsNull(String statusValue);
 
-  java.util.List<DocumentRevisionsEntity> findAllByDocumentIdAndStatus(Long d, String statusValue);
+  List<DocumentRevisionsEntity> findAllByDocumentIdAndStatus(Long d, String statusValue);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  java.util.List<DocumentRevisionsEntity> findAllByIdAndDocumentId(Long v, Long d);
+  Optional<DocumentRevisionsEntity> findByIdAndDocumentId(Long v, Long d);
 
   @Lock(LockModeType.PESSIMISTIC_READ)
-  java.util.List<DocumentRevisionsEntity> findAllByIdAndRevokedAtIsNullAndSourceVerifiedTrue(
-      Long id);
+  Optional<DocumentRevisionsEntity> findByIdAndRevokedAtIsNullAndSourceVerifiedTrue(Long id);
 }

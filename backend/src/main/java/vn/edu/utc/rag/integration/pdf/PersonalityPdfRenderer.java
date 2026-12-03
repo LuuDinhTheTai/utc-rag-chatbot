@@ -1,6 +1,7 @@
 package vn.edu.utc.rag.integration.pdf;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import org.apache.pdfbox.pdmodel.*;
@@ -14,7 +15,7 @@ public class PersonalityPdfRenderer {
     try (var pdf = new PDDocument();
         var out = new ByteArrayOutputStream()) {
       var fontPath = Path.of("/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf");
-      if (!java.nio.file.Files.exists(fontPath))
+      if (!Files.exists(fontPath))
         fontPath = Path.of("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
       var font = PDType0Font.load(pdf, fontPath.toFile());
       List<String> lines =

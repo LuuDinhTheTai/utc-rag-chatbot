@@ -1,24 +1,27 @@
 package vn.edu.utc.rag.persistence.repository.query;
 
-import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
-import vn.edu.utc.rag.validation.Input;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.internal.NativeSqlExecutor;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
+import vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository;
 
 @Repository()
 @Transactional()
 public class CatalogQueryRepository {
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages pages;
+  private final QueryPages pages;
 
   public CatalogQueryRepository(
-      vn.edu.utc.rag.persistence.query.QueryPages pages,
-      vn.edu.utc.rag.persistence.internal.NativeSqlExecutor query,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository
-          questionnaireVersionsJpa) {
+      QueryPages pages,
+      NativeSqlExecutor query,
+      EntityMapper views,
+      QuestionnaireVersionsRepository questionnaireVersionsJpa) {
     this.pages = pages;
     this.query = query;
     this.views = views;
@@ -28,10 +31,10 @@ public class CatalogQueryRepository {
   private Map<String, Object> list(
       String sql,
       Map<String, Object> args,
-      vn.edu.utc.rag.persistence.query.QueryPage req,
+      QueryPage req,
       Map<String, String> filters,
       String... order) {
-    sql += " AND true" + vn.edu.utc.rag.persistence.query.QueryPages.filters(req, args, filters);
+    sql += " AND true" + QueryPages.filters(req, args, filters);
     String q = req.getParameter("q");
     if (q != null) {
       args.put("search", "%" + q + "%");
@@ -44,11 +47,11 @@ public class CatalogQueryRepository {
     return query.one(sql, Map.of("id", Input.id(id)));
   }
 
-  public Object campuses(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object campuses(QueryPage req) {
     return list("SELECT * FROM campuses t WHERE true", new HashMap<>(), req, Map.of());
   }
 
-  public Object suggestions(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object suggestions(QueryPage req) {
     return list(
         "SELECT * FROM chat_suggestions t WHERE enabled",
         new HashMap<>(),
@@ -58,7 +61,7 @@ public class CatalogQueryRepository {
         "id:bigint:asc");
   }
 
-  public Object cycles(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object cycles(QueryPage req) {
     return list(
         "SELECT * FROM api_admission_cycles t WHERE true",
         new HashMap<>(),
@@ -74,7 +77,7 @@ public class CatalogQueryRepository {
     one("SELECT id FROM api_admission_cycles WHERE id=:id", id);
   }
 
-  public Object methods(String id, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object methods(String id, QueryPage req) {
     cycleExists(id);
     return list(
         "SELECT cm.id,m.code,m.name,cm.eligibility_text,coalesce(s.source,c.source) AS source FROM"
@@ -100,7 +103,7 @@ public class CatalogQueryRepository {
           + " ms.id=cm.source_revision_id WHERE (ch.source_revision_id IS NULL OR s.id IS NOT NULL)"
           + " AND (cm.source_revision_id IS NULL OR ms.id IS NOT NULL)";
 
-  public Object options(String id, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object options(String id, QueryPage req) {
     cycleExists(id);
     return list(
         "SELECT * FROM (" + OPTIONS + ") t WHERE cycle_id=:id",
@@ -109,7 +112,7 @@ public class CatalogQueryRepository {
         Map.of("program_code", "program_code", "method_code", "method_code"));
   }
 
-  public Object combinations(String id, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object combinations(String id, QueryPage req) {
     one("SELECT id FROM (" + OPTIONS + ") t WHERE id=:id", id);
     return list(
         "SELECT t.id,t.code,oc.conditions_text,(SELECT"
@@ -132,7 +135,7 @@ public class CatalogQueryRepository {
           + " s.id=cutoff.source_revision_id LEFT JOIN subject_combinations comb ON"
           + " comb.id=cutoff.combination_id";
 
-  public Object cutoffs(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object cutoffs(QueryPage req) {
     return list(
         "SELECT * FROM (" + CUTOFFS + ") t WHERE true",
         new HashMap<>(),
@@ -167,7 +170,7 @@ public class CatalogQueryRepository {
           + ") o JOIN program_offerings po ON po.id=o.program_offering_id WHERE"
           + " po.program_id=p.id)";
 
-  public Object programs(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object programs(QueryPage req) {
     var args = new HashMap<String, Object>();
     String sql =
         "SELECT t.* FROM (" + PROGRAMS + ") t JOIN academic_fields f ON f.id=t.field_id WHERE true";
@@ -202,7 +205,7 @@ public class CatalogQueryRepository {
           + " FROM program_offerings po JOIN programs p ON p.id=po.program_id JOIN campuses ca ON"
           + " ca.id=po.campus_id JOIN api_curricula cv ON cv.program_offering_id=po.id";
 
-  public Object offerings(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object offerings(QueryPage req) {
     return list(
         "SELECT * FROM (" + OFFERINGS + ") t WHERE true",
         new HashMap<>(),
@@ -218,7 +221,7 @@ public class CatalogQueryRepository {
         id);
   }
 
-  public Object courses(String id, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object courses(String id, QueryPage req) {
     var cv = one("SELECT id FROM api_curricula WHERE program_offering_id=:id", id);
     var args = new HashMap<String, Object>(Map.of("v", Input.id(cv.get("id"))));
     return list(
@@ -236,7 +239,7 @@ public class CatalogQueryRepository {
             "t.suggested_term"));
   }
 
-  public Object questionnaires(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object questionnaires(QueryPage req) {
     return list(
         "SELECT t.*,v.id AS version_id,v.instructions FROM questionnaires t JOIN"
             + " questionnaire_versions v ON v.questionnaire_id=t.id AND v.status='PUBLISHED' WHERE"
@@ -246,13 +249,12 @@ public class CatalogQueryRepository {
         Map.of());
   }
 
-  public Object questions(
-      String id, String version, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object questions(String id, String version, QueryPage req) {
     findQuestionnaireVersionsForQuestions(Map.of("v", Input.id(version), "q", Input.id(id)));
     return questionsForVersion(Input.id(version), req);
   }
 
-  public Object questionsForVersion(long version, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object questionsForVersion(long version, QueryPage req) {
     return list(
         "SELECT t.id,t.position,t.body,(SELECT jsonb_agg(jsonb_build_object('id',CAST(o.id AS"
             + " text),'position',o.position,'label',o.label) ORDER BY o.position,o.id) FROM"
@@ -265,7 +267,7 @@ public class CatalogQueryRepository {
         "id:bigint:asc");
   }
 
-  public Object guides(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object guides(QueryPage req) {
     return list(
         "SELECT * FROM api_guides t WHERE true",
         new HashMap<>(),
@@ -289,7 +291,7 @@ public class CatalogQueryRepository {
     return one("SELECT * FROM api_guides WHERE id=:id", id);
   }
 
-  public Object entries(String id, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object entries(String id, QueryPage req) {
     var g = one("SELECT version_id FROM api_guides WHERE id=:id", id);
     return list(
         "SELECT * FROM guide_entries t WHERE guide_version_id=:v",
@@ -300,7 +302,7 @@ public class CatalogQueryRepository {
         "id:bigint:asc");
   }
 
-  public Object schedule(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object schedule(QueryPage req) {
     return list(
         "SELECT t.*,coalesce(c.campus_code,g.campus_code) AS"
             + " campus_code,coalesce(c.admission_year,g.admission_year) AS"
@@ -322,7 +324,7 @@ public class CatalogQueryRepository {
         "id:bigint:asc");
   }
 
-  public Object finances(vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Object finances(QueryPage req) {
     return list(
         "SELECT * FROM api_finances t WHERE true",
         new HashMap<>(),
@@ -342,20 +344,18 @@ public class CatalogQueryRepository {
     return one("SELECT * FROM api_finances WHERE id=:id", id);
   }
 
-  private final vn.edu.utc.rag.persistence.internal.NativeSqlExecutor query;
+  private final NativeSqlExecutor query;
 
   private Map<String, Object> findQuestionnaireVersionsForQuestions(Map<String, ?> parameters) {
     var result =
-        questionnaireVersionsJpa.findPublishedByIdAndQuestionnaireId(
+        questionnaireVersionsJpa.findByIdAndQuestionnaireIdAndStatus(
             (Long) views.value(parameters, "v", Long.class),
-            (Long) views.value(parameters, "q", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+            (Long) views.value(parameters, "q", Long.class),
+            "PUBLISHED");
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository
-      questionnaireVersionsJpa;
+  private final QuestionnaireVersionsRepository questionnaireVersionsJpa;
 }

@@ -1,10 +1,11 @@
 package vn.edu.utc.rag.persistence.repository;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import vn.edu.utc.rag.persistence.entity.*;
+import vn.edu.utc.rag.persistence.entity.AdmissionCutoffsEntity;
 
 public interface AdmissionCutoffsRepository extends JpaRepository<AdmissionCutoffsEntity, Long> {
 
@@ -17,7 +18,7 @@ public interface AdmissionCutoffsRepository extends JpaRepository<AdmissionCutof
   @Query(
       "select c.sourceRevisionId from AdmissionCutoffsEntity c join AdmissionOptionsEntity o on"
           + " o.id=c.optionId where o.cycleVersionId=:version and c.sourceRevisionId is not null")
-  java.util.List<Long> findSourceIdsByVersion(@Param("version") Long version);
+  List<Long> findSourceIdsByVersion(@Param("version") Long version);
 
-  java.util.List<AdmissionCutoffsEntity> findAllByOptionIdOrderByIdAsc(Long id);
+  List<AdmissionCutoffsEntity> findAllByOptionIdOrderByIdAsc(Long id);
 }

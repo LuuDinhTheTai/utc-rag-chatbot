@@ -4,25 +4,26 @@ import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.domain.editorial.EditorialKind;
+import vn.edu.utc.rag.persistence.query.CampusScope;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
 
 @Repository
 @Transactional
 public class EditorialQueryRepository {
 
-  public EditorialQueryRepository(vn.edu.utc.rag.persistence.query.QueryPages queryPages) {
+  public EditorialQueryRepository(QueryPages queryPages) {
     this.queryPages = queryPages;
   }
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages queryPages;
+  private final QueryPages queryPages;
 
   public Map<String, Object> findPageForList(
-      Map<String, ?> input,
-      vn.edu.utc.rag.persistence.query.QueryPage req,
-      vn.edu.utc.rag.domain.editorial.EditorialKind k,
-      vn.edu.utc.rag.persistence.query.CampusScope scope) {
+      Map<String, ?> input, QueryPage req, EditorialKind k, CampusScope scope) {
     Map<String, Object> parameters = new HashMap<>(input);
     String filter =
-        vn.edu.utc.rag.persistence.query.QueryPages.filters(
+        QueryPages.filters(
             req,
             parameters,
             Map.of(
@@ -42,13 +43,9 @@ public class EditorialQueryRepository {
   }
 
   public Map<String, Object> findPageForVersions(
-      Map<String, ?> input,
-      vn.edu.utc.rag.persistence.query.QueryPage req,
-      vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+      Map<String, ?> input, QueryPage req, EditorialKind k) {
     Map<String, Object> parameters = new HashMap<>(input);
-    String filter =
-        vn.edu.utc.rag.persistence.query.QueryPages.filters(
-            req, parameters, Map.of("status", "status"));
+    String filter = QueryPages.filters(req, parameters, Map.of("status", "status"));
     return queryPages.page(
         "SELECT * FROM " + k.versions() + " WHERE " + k.parent() + "=:parent" + filter,
         parameters,

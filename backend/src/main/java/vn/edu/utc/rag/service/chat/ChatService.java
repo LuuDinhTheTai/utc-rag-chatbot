@@ -2,16 +2,27 @@ package vn.edu.utc.rag.service.chat;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.*;
+import java.time.Instant;
 import java.util.*;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Access;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.dto.response.chat.ChatTurnResult;
 import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.integration.ollama.OllamaClient;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.ConversationsEntity;
+import vn.edu.utc.rag.persistence.repository.ConversationsRepository;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
+import vn.edu.utc.rag.persistence.repository.MessageCitationsRepository;
+import vn.edu.utc.rag.persistence.repository.MessagesRepository;
 import vn.edu.utc.rag.persistence.repository.query.ChatQueryRepository;
-import vn.edu.utc.rag.security.*;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
 
 @Service()
 @Transactional()
@@ -34,11 +45,11 @@ public class ChatService {
       OllamaClient ai,
       RateLimits limits,
       ChatQueryRepository repository,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.ConversationsRepository conversationsJpa,
-      vn.edu.utc.rag.persistence.repository.MessageCitationsRepository messageCitationsJpa,
-      vn.edu.utc.rag.persistence.repository.MessagesRepository messagesJpa,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa) {
+      EntityMapper views,
+      ConversationsRepository conversationsJpa,
+      MessageCitationsRepository messageCitationsJpa,
+      MessagesRepository messagesJpa,
+      DocumentRevisionsRepository documentRevisionsJpa) {
     this.access = access;
     this.pages = pages;
     this.store = store;
@@ -128,7 +139,7 @@ public class ChatService {
     String context =
         chunks.stream()
             .map(m -> "Nguồn: " + m.get("title") + "\n" + m.get("body"))
-            .collect(java.util.stream.Collectors.joining("\n\n"));
+            .collect(Collectors.joining("\n\n"));
     String answer =
         chunks.isEmpty()
             ? "Hiện chưa có đủ nguồn UTC đã xác minh để trả lời câu hỏi này. Bạn vui lòng xem thông"
@@ -156,71 +167,65 @@ public class ChatService {
   private final ChatQueryRepository repository;
 
   private Map<String, Object> findConversationsForCreate(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.ConversationsEntity();
+    var entity = new ConversationsEntity();
     entity.setOwnerUserId((UUID) views.value(parameters, "u", UUID.class));
     entity.setGuestTokenHash((String) views.value(parameters, "g", String.class));
     entity.setDisplayTitle((String) views.value(parameters, "title", String.class));
     entity.setExpiresAt((Instant) views.value(parameters, "expiry", Instant.class));
-    entity.setCreatedAt(java.time.Instant.now());
-    entity.setUpdatedAt(java.time.Instant.now());
+    entity.setCreatedAt(Instant.now());
+    entity.setUpdatedAt(Instant.now());
     var saved = conversationsJpa.saveAndFlush(entity);
     return views.project(saved, "id,display_title,expires_at,created_at,updated_at");
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.ConversationsRepository conversationsJpa;
+  private final ConversationsRepository conversationsJpa;
 
   private Map<String, Object> findConversationsForDelete(Map<String, ?> parameters) {
     var result = conversationsJpa.findLockedById((UUID) views.value(parameters, "id", UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
   private int applyMessageCitationsForDelete(Map<String, ?> parameters) {
     return messageCitationsJpa.deleteByConversation((UUID) parameters.get("id"));
   }
 
-  private final vn.edu.utc.rag.persistence.repository.MessageCitationsRepository
-      messageCitationsJpa;
+  private final MessageCitationsRepository messageCitationsJpa;
 
   private int applyMessagesForDelete(Map<String, ?> parameters) {
     {
       int count =
-          messagesJpa.deleteByConversationId(
-              (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
+          messagesJpa.deleteByConversationId((UUID) views.value(parameters, "id", UUID.class));
       messagesJpa.flush();
       return count;
     }
   }
 
-  private final vn.edu.utc.rag.persistence.repository.MessagesRepository messagesJpa;
+  private final MessagesRepository messagesJpa;
 
   private int applyConversationsForDelete(Map<String, ?> parameters) {
     {
-      conversationsJpa.deleteById(
-          (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
+      conversationsJpa.deleteById((UUID) views.value(parameters, "id", UUID.class));
       conversationsJpa.flush();
       return 1;
     }
   }
 
   private Map<String, Object> findDocumentRevisionsForSend(Map<String, ?> parameters) {
-    var result = documentRevisionsJpa.countPublishedVerifiedSources();
-    return java.util.Map.of("n", result.toString());
+    var result =
+        documentRevisionsJpa.countByStatusAndSourceVerifiedTrueAndRevokedAtIsNull("PUBLISHED");
+    return Map.of("n", result.toString());
   }
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
   private Map<String, Object> findMessagesForFeedback(Map<String, ?> parameters) {
     var result =
-        messagesJpa.findAssistantByIdAndConversationId(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class),
-            (java.util.UUID) views.value(parameters, "c", java.util.UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+        messagesJpa.findByIdAndConversationIdAndAuthorType(
+            (UUID) views.value(parameters, "id", UUID.class),
+            (UUID) views.value(parameters, "c", UUID.class),
+            "ASSISTANT");
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 }

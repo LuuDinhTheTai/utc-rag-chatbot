@@ -2,9 +2,18 @@ package vn.edu.utc.rag.persistence.repository.query;
 
 import java.time.*;
 import java.util.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity;
 import vn.edu.utc.rag.persistence.internal.NativeSqlExecutor;
+import vn.edu.utc.rag.persistence.query.CampusScope;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
 
 @Repository
 @Transactional
@@ -14,9 +23,9 @@ public class DocumentQueryRepository {
 
   public DocumentQueryRepository(
       NativeSqlExecutor query,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa,
-      vn.edu.utc.rag.persistence.query.QueryPages queryPages) {
+      EntityMapper views,
+      DocumentRevisionsRepository documentRevisionsJpa,
+      QueryPages queryPages) {
     this.query = query;
     this.views = views;
     this.documentRevisionsJpa = documentRevisionsJpa;
@@ -30,18 +39,17 @@ public class DocumentQueryRepository {
         parameters);
   }
 
-  public Map<String, Object> findRecordsForRevisions(
-      Map<String, ?> parameters, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+  public Map<String, Object> findRecordsForRevisions(Map<String, ?> parameters, CampusScope scope) {
     return visibleRevision(parameters, scope);
   }
 
   public Map<String, Object> findRecordsForPublication(
-      Map<String, ?> parameters, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+      Map<String, ?> parameters, CampusScope scope) {
     return visibleRevision(parameters, scope);
   }
 
   public List<Map<String, Object>> findRecordsForPublication2(
-      Map<String, ?> parameters, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+      Map<String, ?> parameters, CampusScope scope) {
     var spec =
         visibleDocument(((Number) parameters.get("d")).longValue(), scope)
             .and((r, q, b) -> b.equal(r.get("status"), "PUBLISHED"));
@@ -50,25 +58,21 @@ public class DocumentQueryRepository {
         .toList();
   }
 
-  public Map<String, Object> findRecordsForPublish(
-      Map<String, ?> parameters, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+  public Map<String, Object> findRecordsForPublish(Map<String, ?> parameters, CampusScope scope) {
     return visibleRevision(parameters, scope);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages queryPages;
+  private final QueryPages queryPages;
 
   public Map<String, Object> findPageForDocuments(
-      Map<String, ?> input,
-      vn.edu.utc.rag.persistence.query.QueryPage req,
-      vn.edu.utc.rag.persistence.query.CampusScope scope) {
+      Map<String, ?> input, QueryPage req, CampusScope scope) {
     Map<String, Object> parameters = new HashMap<>(input);
     String filters =
-        vn.edu.utc.rag.persistence.query.QueryPages.filters(
+        QueryPages.filters(
             req, parameters, Map.of("year", "r.admission_year", "campus_code", "c.code"));
     if (req.getParameter("q") != null) {
       filters += " AND r.title ILIKE :q";
@@ -87,9 +91,7 @@ public class DocumentQueryRepository {
   }
 
   public Map<String, Object> findPageForRevisions(
-      Map<String, ?> input,
-      vn.edu.utc.rag.persistence.query.QueryPage req,
-      vn.edu.utc.rag.persistence.query.CampusScope scope) {
+      Map<String, ?> input, QueryPage req, CampusScope scope) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
         "SELECT"
@@ -97,7 +99,7 @@ public class DocumentQueryRepository {
             + " FROM document_revisions r LEFT JOIN campuses c ON c.id=r.campus_id WHERE"
             + " r.document_id=:d AND "
             + scope.predicate("r.campus_id")
-            + vn.edu.utc.rag.persistence.query.QueryPages.filters(
+            + QueryPages.filters(
                 req,
                 parameters,
                 Map.of("year", "r.admission_year", "campus_code", "c.code", "status", "r.status")),
@@ -106,23 +108,19 @@ public class DocumentQueryRepository {
         "id:bigint:asc");
   }
 
-  private org.springframework.data.jpa.domain.Specification<
-          vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity>
-      visibleDocument(Long id, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+  private Specification<DocumentRevisionsEntity> visibleDocument(Long id, CampusScope scope) {
     return (r, q, b) ->
         b.and(
             b.equal(r.get("documentId"), id),
             scope.global() ? b.conjunction() : r.get("campusId").in(scope.ids()));
   }
 
-  private Map<String, Object> visibleRevision(
-      Map<String, ?> parameters, vn.edu.utc.rag.persistence.query.CampusScope scope) {
+  private Map<String, Object> visibleRevision(Map<String, ?> parameters, CampusScope scope) {
     var result =
         documentRevisionsJpa.findAll(
             visibleDocument(((Number) parameters.get("d")).longValue(), scope),
-            org.springframework.data.domain.PageRequest.of(0, 1));
+            PageRequest.of(0, 1));
     return views.project(
-        result.stream().findFirst().orElseThrow(vn.edu.utc.rag.exception.ApiException::missing),
-        "id,campus_id");
+        result.stream().findFirst().orElseThrow(ApiException::missing), "id,campus_id");
   }
 }

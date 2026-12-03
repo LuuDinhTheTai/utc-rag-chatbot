@@ -1,22 +1,30 @@
 package vn.edu.utc.rag.service.identity;
 
 import jakarta.servlet.http.*;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Access;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.exception.ApiException;
-import vn.edu.utc.rag.security.*;
-import vn.edu.utc.rag.validation.Input;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.RoleAssignmentsEntity;
+import vn.edu.utc.rag.persistence.entity.UsersEntity;
+import vn.edu.utc.rag.persistence.repository.RoleAssignmentsRepository;
+import vn.edu.utc.rag.persistence.repository.UsersRepository;
 
 @Service
 public class IdentityService {
 
-  private final vn.edu.utc.rag.persistence.repository.UsersRepository users;
+  private final UsersRepository users;
 
-  private final vn.edu.utc.rag.persistence.repository.RoleAssignmentsRepository roles;
+  private final RoleAssignmentsRepository roles;
 
   private final Access access;
 
@@ -33,9 +41,9 @@ public class IdentityService {
       PasswordEncoder encoder,
       RateLimits limits,
       CsrfTokenRepository csrf,
-      vn.edu.utc.rag.persistence.repository.UsersRepository users,
-      vn.edu.utc.rag.persistence.repository.RoleAssignmentsRepository roles,
-      vn.edu.utc.rag.mapper.common.EntityMapper views) {
+      UsersRepository users,
+      RoleAssignmentsRepository roles,
+      EntityMapper views) {
     this.users = users;
     this.roles = roles;
     this.access = access;
@@ -55,7 +63,7 @@ public class IdentityService {
     if (email.length() > 254
         || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
         || password.length() < 8
-        || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+        || password.getBytes(StandardCharsets.UTF_8).length > 72)
       throw ApiException.invalid("Invalid credentials format.");
     String accountKey = "login:account:" + Access.hash(email),
         ipKey = "login:ip:" + req.getRemoteAddr();
@@ -64,17 +72,17 @@ public class IdentityService {
     Map<String, Object> account;
     if (register) {
       limits.hit("register:" + req.getRemoteAddr(), 5, Duration.ofMinutes(15));
-      var user = new vn.edu.utc.rag.persistence.entity.UsersEntity();
+      var user = new UsersEntity();
       user.setEmail(email);
       user.setPasswordHash(encoder.encode(password));
       user.setStatus("ACTIVE");
       user.setAuthEpoch(0);
-      user.setCreatedAt(java.time.Instant.now());
+      user.setCreatedAt(Instant.now());
       users.saveAndFlush(user);
-      var role = new vn.edu.utc.rag.persistence.entity.RoleAssignmentsEntity();
+      var role = new RoleAssignmentsEntity();
       role.setUserId(user.getId());
       role.setRoleCode("STUDENT");
-      role.setAssignedAt(java.time.Instant.now());
+      role.setAssignedAt(Instant.now());
       roles.saveAndFlush(role);
       account = Map.of("id", user.getId().toString(), "auth_epoch", user.getAuthEpoch());
     } else {
@@ -109,5 +117,5 @@ public class IdentityService {
     return row;
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 }

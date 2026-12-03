@@ -1,4 +1,4 @@
-package vn.edu.utc.rag.security;
+package vn.edu.utc.rag.configuration.security;
 
 import java.time.*;
 import java.util.*;

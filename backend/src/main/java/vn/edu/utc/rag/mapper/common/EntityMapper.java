@@ -1,6 +1,9 @@
 package vn.edu.utc.rag.mapper.common;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.*;
 import org.springframework.stereotype.Component;
 
@@ -14,8 +17,7 @@ public class EntityMapper {
 
   public Map<String, Object> of(Object entity) {
     Map<String, Object> row =
-        json.convertValue(
-            entity, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+        json.convertValue(entity, new TypeReference<Map<String, Object>>() {});
     row.remove("new");
     row.replaceAll((k, v) -> v != null && (k.equals("id") || k.endsWith("_id")) ? v.toString() : v);
     return new LinkedHashMap<>(row);
@@ -36,9 +38,8 @@ public class EntityMapper {
   public Object value(Map<String, ?> values, String key, Class<?> type) {
     Object v = values.get(key);
     if (v == null) return null;
-    if (type == java.time.Instant.class && v instanceof java.time.OffsetDateTime t)
-      return t.toInstant();
-    if (type == java.time.Instant.class && v instanceof String s) return java.time.Instant.parse(s);
+    if (type == Instant.class && v instanceof OffsetDateTime t) return t.toInstant();
+    if (type == Instant.class && v instanceof String s) return Instant.parse(s);
     if (type == Map.class && v instanceof String s) {
       try {
         return json.readValue(s, Map.class);

@@ -16,7 +16,7 @@ import vn.edu.utc.rag.dto.request.common.PublicationRequest;
 import vn.edu.utc.rag.dto.request.editorial.EditorialDraftRequest;
 import vn.edu.utc.rag.service.ingestion.DocumentService;
 import vn.edu.utc.rag.service.ingestion.ProgramService;
-import vn.edu.utc.rag.validation.Input;
+import vn.edu.utc.rag.configuration.validation.Input;
 
 class RequestDtoTest {
   private final ObjectMapper json = new ObjectMapper();

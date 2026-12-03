@@ -6,10 +6,14 @@ import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository;
 import vn.edu.utc.rag.persistence.repository.query.ScoreCalculationQueryRepository;
-import vn.edu.utc.rag.security.RateLimits;
-import vn.edu.utc.rag.validation.Input;
 
 @Service
 @Transactional()
@@ -20,10 +24,10 @@ public class ScoringService {
   public ScoringService(
       RateLimits limits,
       ScoreCalculationQueryRepository repository,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa) {
+      EntityMapper views,
+      DocumentRevisionsRepository documentRevisionsJpa,
+      ScoreRuleInputsRepository scoreRuleInputsJpa,
+      ScoreRuleBandsRepository scoreRuleBandsJpa) {
     this.limits = limits;
     this.repository = repository;
     this.views = views;
@@ -174,17 +178,14 @@ public class ScoringService {
 
   private Map<String, Object> findDocumentRevisionsForCalculate(Map<String, ?> parameters) {
     var result =
-        documentRevisionsJpa.findAllByIdAndRevokedAtIsNullAndSourceVerifiedTrue(
+        documentRevisionsJpa.findByIdAndRevokedAtIsNullAndSourceVerifiedTrue(
             (Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
   private List<Map<String, Object>> findScoreRuleInputsForCalculate(Map<String, ?> parameters) {
     var result =
@@ -194,7 +195,7 @@ public class ScoringService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa;
+  private final ScoreRuleInputsRepository scoreRuleInputsJpa;
 
   private List<Map<String, Object>> findScoreRuleBandsForCalculate(Map<String, ?> parameters) {
     var result =
@@ -204,5 +205,5 @@ public class ScoringService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa;
+  private final ScoreRuleBandsRepository scoreRuleBandsJpa;
 }

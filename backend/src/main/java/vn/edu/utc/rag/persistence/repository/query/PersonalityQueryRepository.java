@@ -4,24 +4,25 @@ import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
 
 @Repository
 @Transactional
 public class PersonalityQueryRepository {
 
-  public PersonalityQueryRepository(vn.edu.utc.rag.persistence.query.QueryPages queryPages) {
+  public PersonalityQueryRepository(QueryPages queryPages) {
     this.queryPages = queryPages;
   }
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages queryPages;
+  private final QueryPages queryPages;
 
-  public Map<String, Object> findPageForRecommendations(
-      Map<String, ?> input, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Map<String, Object> findPageForRecommendations(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
         "SELECT p.id,p.code,p.name,r.rank_score,r.rationale FROM profile_program_recommendations r"
             + " JOIN ("
-            + vn.edu.utc.rag.persistence.repository.query.CatalogQueryRepository.PROGRAMS
+            + CatalogQueryRepository.PROGRAMS
             + ") p ON p.id=r.program_id WHERE r.profile_id=:id",
         parameters,
         req,
@@ -29,8 +30,7 @@ public class PersonalityQueryRepository {
         "id:bigint:asc");
   }
 
-  public Map<String, Object> findPageForHistory(
-      Map<String, ?> input, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Map<String, Object> findPageForHistory(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
         "SELECT"

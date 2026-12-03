@@ -1,4 +1,4 @@
-package vn.edu.utc.rag.web.filter;
+package vn.edu.utc.rag.configuration.web.filter;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;

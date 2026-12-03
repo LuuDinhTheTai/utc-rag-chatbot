@@ -1,4 +1,4 @@
-package vn.edu.utc.rag.validation;
+package vn.edu.utc.rag.configuration.validation;
 
 import java.math.BigDecimal;
 import java.util.*;

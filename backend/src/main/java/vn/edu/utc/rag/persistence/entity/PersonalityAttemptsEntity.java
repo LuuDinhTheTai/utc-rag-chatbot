@@ -10,14 +10,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
 @Table(name = "personality_attempts")
-public class PersonalityAttemptsEntity
-    implements org.springframework.data.domain.Persistable<UUID> {
+public class PersonalityAttemptsEntity implements Persistable<UUID> {
 
   @Id
   @Column(name = "id", columnDefinition = "uuid")

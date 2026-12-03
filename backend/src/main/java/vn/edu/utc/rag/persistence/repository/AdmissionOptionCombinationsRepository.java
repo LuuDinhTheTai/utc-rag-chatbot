@@ -1,10 +1,12 @@
 package vn.edu.utc.rag.persistence.repository;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import vn.edu.utc.rag.persistence.entity.*;
+import vn.edu.utc.rag.persistence.entity.AdmissionOptionCombinationsEntity;
+import vn.edu.utc.rag.persistence.entity.AdmissionOptionCombinationsEntityId;
 
 public interface AdmissionOptionCombinationsRepository
     extends JpaRepository<AdmissionOptionCombinationsEntity, AdmissionOptionCombinationsEntityId> {
@@ -15,6 +17,5 @@ public interface AdmissionOptionCombinationsRepository
           + " AdmissionOptionsEntity o where o.cycleVersionId=:version)")
   int deleteByCycleVersion(@Param("version") Long version);
 
-  java.util.List<AdmissionOptionCombinationsEntity> findAllByOptionIdOrderByCombinationIdAsc(
-      Long id);
+  List<AdmissionOptionCombinationsEntity> findAllByOptionIdOrderByCombinationIdAsc(Long id);
 }

@@ -1,7 +1,10 @@
 package vn.edu.utc.rag.persistence.internal;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
+import java.io.IOException;
+import java.math.BigDecimal;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
@@ -63,7 +66,7 @@ public class NativeSqlExecutor {
             else if (value instanceof Instant t) value = t.toString();
             else if (value instanceof UUID
                 || value instanceof Long
-                || value instanceof java.math.BigDecimal
+                || value instanceof BigDecimal
                 || value != null && (name.equals("id") || name.endsWith("_id")))
               value = value.toString();
             result.put(name, value);
@@ -90,9 +93,8 @@ public class NativeSqlExecutor {
     return count;
   }
 
-  public Map<String, Object> decode(byte[] input) throws java.io.IOException {
-    return json.readValue(
-        input, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+  public Map<String, Object> decode(byte[] input) throws IOException {
+    return json.readValue(input, new TypeReference<Map<String, Object>>() {});
   }
 
   public String encode(Object value) {

@@ -1,13 +1,22 @@
 package vn.edu.utc.rag.service.chat;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.*;
+import java.time.Instant;
 import java.util.*;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Access;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.exception.ApiException;
-import vn.edu.utc.rag.security.Access;
-import vn.edu.utc.rag.validation.Input;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.MessageCitationsEntity;
+import vn.edu.utc.rag.persistence.entity.MessagesEntity;
+import vn.edu.utc.rag.persistence.repository.ConversationsRepository;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
+import vn.edu.utc.rag.persistence.repository.MessageCitationsRepository;
+import vn.edu.utc.rag.persistence.repository.MessagesRepository;
 
 @Service
 @Transactional()
@@ -17,11 +26,11 @@ public class ChatPersistenceService {
 
   public ChatPersistenceService(
       Access access,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.MessagesRepository messagesJpa,
-      vn.edu.utc.rag.persistence.repository.MessageCitationsRepository messageCitationsJpa,
-      vn.edu.utc.rag.persistence.repository.ConversationsRepository conversationsJpa,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa) {
+      EntityMapper views,
+      MessagesRepository messagesJpa,
+      MessageCitationsRepository messageCitationsJpa,
+      ConversationsRepository conversationsJpa,
+      DocumentRevisionsRepository documentRevisionsJpa) {
     this.access = access;
     this.views = views;
     this.messagesJpa = messagesJpa;
@@ -114,28 +123,25 @@ public class ChatPersistenceService {
 
   private Map<String, Object> findMessagesForMessage(Map<String, ?> parameters) {
     var result =
-        messagesJpa.findAllByIdAndConversationId(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class),
-            (java.util.UUID) views.value(parameters, "c", java.util.UUID.class));
-    var rows =
-        result.stream()
-            .map(
-                e ->
-                    views.project(
-                        e, "id,author_type AS author,body AS content,created_at,answer_status"))
-            .toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+        messagesJpa.findByIdAndConversationId(
+            (UUID) views.value(parameters, "id", UUID.class),
+            (UUID) views.value(parameters, "c", UUID.class));
+    return result
+        .map(
+            e ->
+                views.project(
+                    e, "id,author_type AS author,body AS content,created_at,answer_status"))
+        .orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.MessagesRepository messagesJpa;
+  private final MessagesRepository messagesJpa;
 
   private List<Map<String, Object>> findMessageCitationsForMessage(Map<String, ?> parameters) {
     var result =
         messageCitationsJpa.findAllByMessageIdOrderByPositionAsc(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
+            (UUID) views.value(parameters, "id", UUID.class));
     var rows =
         result.stream()
             .map(
@@ -146,76 +152,64 @@ public class ChatPersistenceService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.MessageCitationsRepository
-      messageCitationsJpa;
+  private final MessageCitationsRepository messageCitationsJpa;
 
   private List<Map<String, Object>> findMessagesForReplay(Map<String, ?> parameters) {
-    var result =
-        messagesJpa.findById((java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
-    var rows =
-        result.stream().map(e -> views.project(e, "id,conversation_id,body,author_type")).toList();
-    return rows;
+    var result = messagesJpa.findById((UUID) views.value(parameters, "id", UUID.class));
+    return result.stream()
+        .map(e -> views.project(e, "id,conversation_id,body,author_type"))
+        .toList();
   }
 
   private Map<String, Object> findMessagesForReplay2(Map<String, ?> parameters) {
-    var result =
-        messagesJpa.findAllByReplyToId(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    var result = messagesJpa.findAllByReplyToId((UUID) views.value(parameters, "id", UUID.class));
+    return result.stream()
+        .findFirst()
+        .map(e -> views.project(e, "id"))
+        .orElseThrow(ApiException::missing);
   }
 
   private Map<String, Object> findConversationsForSave(Map<String, ?> parameters) {
-    var result =
-        conversationsJpa.findLockedById(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    var result = conversationsJpa.findLockedById((UUID) views.value(parameters, "id", UUID.class));
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ConversationsRepository conversationsJpa;
+  private final ConversationsRepository conversationsJpa;
 
   private Map<String, Object> findDocumentRevisionsForSave(Map<String, ?> parameters) {
     var result =
-        documentRevisionsJpa.findPublishedVerifiedSourceForRead(
-            (Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "r.id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+        documentRevisionsJpa.findByIdAndStatusAndSourceVerifiedTrueAndRevokedAtIsNull(
+            (Long) views.value(parameters, "id", Long.class), "PUBLISHED");
+    return result.map(e -> views.project(e, "r.id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
   private Map<String, Object> findMessagesForSave(Map<String, ?> parameters) {
-    var result =
-        messagesJpa.nextMessagePosition(
-            (java.util.UUID) views.value(parameters, "c", java.util.UUID.class));
-    return java.util.Map.of("n", result);
+    var result = messagesJpa.nextMessagePosition((UUID) views.value(parameters, "c", UUID.class));
+    return Map.of("n", result);
   }
 
   private int applyMessagesForSave(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.MessagesEntity();
+    var entity = new MessagesEntity();
     entity.setId((UUID) views.value(parameters, "id", UUID.class));
     entity.setConversationId((UUID) views.value(parameters, "c", UUID.class));
     entity.setPosition((Integer) views.value(parameters, "p", Integer.class));
     entity.setAuthorType("USER");
     entity.setBody((String) views.value(parameters, "body", String.class));
-    entity.setCreatedAt(java.time.Instant.now());
+    entity.setCreatedAt(Instant.now());
     var saved = messagesJpa.saveAndFlush(entity);
     return 1;
   }
 
   private int applyMessagesForSave2(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.MessagesEntity();
+    var entity = new MessagesEntity();
     entity.setId((UUID) views.value(parameters, "id", UUID.class));
     entity.setConversationId((UUID) views.value(parameters, "c", UUID.class));
     entity.setPosition((Integer) views.value(parameters, "p", Integer.class));
     entity.setAuthorType("ASSISTANT");
     entity.setBody((String) views.value(parameters, "body", String.class));
-    entity.setCreatedAt(java.time.Instant.now());
+    entity.setCreatedAt(Instant.now());
     entity.setAnswerStatus((String) views.value(parameters, "status", String.class));
     entity.setReplyToId((UUID) views.value(parameters, "reply", UUID.class));
     var saved = messagesJpa.saveAndFlush(entity);
@@ -223,7 +217,7 @@ public class ChatPersistenceService {
   }
 
   private int applyMessageCitationsForSave(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.MessageCitationsEntity();
+    var entity = new MessageCitationsEntity();
     entity.setMessageId((UUID) views.value(parameters, "m", UUID.class));
     entity.setPosition((Short) views.value(parameters, "p", Short.class));
     entity.setChunkId((Long) views.value(parameters, "id", Long.class));
@@ -237,10 +231,8 @@ public class ChatPersistenceService {
 
   private int applyConversationsForSave(Map<String, ?> parameters) {
     var conversation =
-        conversationsJpa
-            .findById((UUID) parameters.get("id"))
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
-    conversation.setUpdatedAt(java.time.Instant.now());
+        conversationsJpa.findById((UUID) parameters.get("id")).orElseThrow(ApiException::missing);
+    conversation.setUpdatedAt(Instant.now());
     if (conversation.getDisplayTitle() == null)
       conversation.setDisplayTitle((String) parameters.get("title"));
     return 1;

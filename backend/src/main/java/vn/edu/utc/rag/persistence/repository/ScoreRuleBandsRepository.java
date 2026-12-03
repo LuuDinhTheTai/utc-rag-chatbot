@@ -1,10 +1,11 @@
 package vn.edu.utc.rag.persistence.repository;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import vn.edu.utc.rag.persistence.entity.*;
+import vn.edu.utc.rag.persistence.entity.ScoreRuleBandsEntity;
 
 public interface ScoreRuleBandsRepository extends JpaRepository<ScoreRuleBandsEntity, Long> {
 
@@ -14,8 +15,7 @@ public interface ScoreRuleBandsRepository extends JpaRepository<ScoreRuleBandsEn
           + " ScoreRuleInputsEntity i where i.ruleVersionId=:version)")
   int deleteByRuleVersion(@Param("version") Long version);
 
-  java.util.List<ScoreRuleBandsEntity> findAllByRuleInputIdOrderByIdAsc(Long id);
+  List<ScoreRuleBandsEntity> findAllByRuleInputIdOrderByIdAsc(Long id);
 
-  java.util.List<ScoreRuleBandsEntity> findAllByRuleInputIdAndMatchCodeIsNotNullOrderByIdAsc(
-      Long id);
+  List<ScoreRuleBandsEntity> findAllByRuleInputIdAndMatchCodeIsNotNullOrderByIdAsc(Long id);
 }

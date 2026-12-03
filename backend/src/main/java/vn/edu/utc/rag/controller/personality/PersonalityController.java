@@ -6,11 +6,11 @@ import java.net.URI;
 import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.dto.request.personality.CreatePersonalityAttemptRequest;
 import vn.edu.utc.rag.dto.request.personality.PersonalityAnswersRequest;
 import vn.edu.utc.rag.service.personality.PersonalityReportService;
 import vn.edu.utc.rag.service.personality.PersonalityService;
-import vn.edu.utc.rag.validation.Input;
 
 @RestController
 @RequestMapping("/api/v1")

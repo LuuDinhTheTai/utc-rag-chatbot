@@ -1,5 +1,6 @@
 package vn.edu.utc.rag.integration.ollama;
 
+import java.net.SocketTimeoutException;
 import java.net.http.*;
 import java.util.*;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -91,7 +92,7 @@ public class OllamaClient {
       Throwable cause = e;
       while (cause.getCause() != null) cause = cause.getCause();
       boolean timeout =
-          cause instanceof HttpTimeoutException || cause instanceof java.net.SocketTimeoutException;
+          cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException;
       throw new ApiException(
           timeout ? 504 : 503,
           timeout ? "UPSTREAM_TIMEOUT" : "SERVICE_UNAVAILABLE",

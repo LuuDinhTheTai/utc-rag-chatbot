@@ -5,6 +5,9 @@ import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permissions;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.dto.response.administration.AccountResponse;
 import vn.edu.utc.rag.dto.response.administration.RoleResponse;
 import vn.edu.utc.rag.dto.response.common.IdResponse;
@@ -13,10 +16,7 @@ import vn.edu.utc.rag.mapper.administration.AccountMapper;
 import vn.edu.utc.rag.persistence.entity.*;
 import vn.edu.utc.rag.persistence.repository.*;
 import vn.edu.utc.rag.persistence.repository.query.AdminQueryRepository;
-import vn.edu.utc.rag.security.Permissions;
 import vn.edu.utc.rag.service.audit.AuditService;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
 
 @Service
 @Transactional
@@ -64,7 +64,7 @@ public class AdminService {
   }
 
   private UsersEntity lockedUser(UUID id) {
-    return users.findLockedById(id).stream().findFirst().orElseThrow(ApiException::missing);
+    return users.findLockedById(id).orElseThrow(ApiException::missing);
   }
 
   private void invariant() {
@@ -112,10 +112,7 @@ public class AdminService {
     Short campus =
         code == null
             ? null
-            : campuses.findAllByCode(code.toString()).stream()
-                .findFirst()
-                .orElseThrow(ApiException::missing)
-                .getId();
+            : campuses.findByCode(code.toString()).orElseThrow(ApiException::missing).getId();
     var assignment = new RoleAssignmentsEntity();
     assignment.setUserId(id);
     assignment.setRoleCode(role);
@@ -130,8 +127,7 @@ public class AdminService {
   public void revoke(long id, HttpServletRequest req) {
     UUID actor = permissions.check(req, null, "ADMIN");
     lock();
-    var assignment =
-        assignments.findLockedById(id).stream().findFirst().orElseThrow(ApiException::missing);
+    var assignment = assignments.findLockedById(id).orElseThrow(ApiException::missing);
     UUID userId = assignment.getUserId();
     assignments.delete(assignment);
     assignments.flush();

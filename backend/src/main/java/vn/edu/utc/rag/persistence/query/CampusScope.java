@@ -1,6 +1,7 @@
 package vn.edu.utc.rag.persistence.query;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public record CampusScope(boolean global, Set<Short> ids) {
   public CampusScope {
@@ -16,10 +17,7 @@ public record CampusScope(boolean global, Set<Short> ids) {
             ? "false"
             : trustedColumn
                 + " IN ("
-                + ids.stream()
-                    .sorted()
-                    .map(Object::toString)
-                    .collect(java.util.stream.Collectors.joining(","))
+                + ids.stream().sorted().map(Object::toString).collect(Collectors.joining(","))
                 + ")";
   }
 }

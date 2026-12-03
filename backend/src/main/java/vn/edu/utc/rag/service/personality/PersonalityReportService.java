@@ -5,9 +5,9 @@ import java.io.IOException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Access;
 import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.integration.pdf.PersonalityPdfRenderer;
-import vn.edu.utc.rag.security.Access;
 
 @Service
 public class PersonalityReportService {

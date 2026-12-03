@@ -8,13 +8,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.data.domain.Persistable;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @Entity
 @Table(name = "messages")
-public class MessagesEntity implements org.springframework.data.domain.Persistable<UUID> {
+public class MessagesEntity implements Persistable<UUID> {
 
   @Id
   @Column(name = "id", columnDefinition = "uuid")

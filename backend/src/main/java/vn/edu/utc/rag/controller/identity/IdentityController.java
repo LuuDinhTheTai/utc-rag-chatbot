@@ -5,8 +5,8 @@ import java.util.*;
 import org.springframework.http.*;
 import org.springframework.security.web.csrf.*;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.configuration.security.Access;
 import vn.edu.utc.rag.dto.request.identity.AuthenticationRequest;
-import vn.edu.utc.rag.security.Access;
 import vn.edu.utc.rag.service.identity.IdentityService;
 
 @RestController

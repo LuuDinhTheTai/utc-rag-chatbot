@@ -5,6 +5,8 @@ import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.persistence.internal.NativeSqlExecutor;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
 
 @Repository
 @Transactional
@@ -12,8 +14,7 @@ public class ChatQueryRepository {
 
   private final NativeSqlExecutor query;
 
-  public ChatQueryRepository(
-      NativeSqlExecutor query, vn.edu.utc.rag.persistence.query.QueryPages queryPages) {
+  public ChatQueryRepository(NativeSqlExecutor query, QueryPages queryPages) {
     this.query = query;
     this.queryPages = queryPages;
   }
@@ -37,10 +38,9 @@ public class ChatQueryRepository {
         parameters);
   }
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages queryPages;
+  private final QueryPages queryPages;
 
-  public Map<String, Object> findPageForHistory(
-      Map<String, ?> input, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Map<String, Object> findPageForHistory(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     String filter = "";
     if (req.getParameter("q") != null) {
@@ -58,8 +58,7 @@ public class ChatQueryRepository {
         "id:uuid:desc");
   }
 
-  public Map<String, Object> findPageForMessages(
-      Map<String, ?> input, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Map<String, Object> findPageForMessages(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
         "SELECT id,position FROM messages WHERE conversation_id=:id",

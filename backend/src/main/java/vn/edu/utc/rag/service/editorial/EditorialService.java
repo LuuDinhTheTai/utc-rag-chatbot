@@ -5,16 +5,33 @@ import static vn.edu.utc.rag.common.http.EntityTags.*;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.*;
 import java.util.*;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permissions;
+import vn.edu.utc.rag.configuration.validation.EditorialInput;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.domain.editorial.EditorialKind;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.mapper.editorial.EditorialMapper;
 import vn.edu.utc.rag.persistence.repository.*;
+import vn.edu.utc.rag.persistence.repository.AdmissionChoicesRepository;
+import vn.edu.utc.rag.persistence.repository.AdmissionCutoffsRepository;
+import vn.edu.utc.rag.persistence.repository.AdmissionOptionCombinationsRepository;
+import vn.edu.utc.rag.persistence.repository.AdmissionOptionsRepository;
+import vn.edu.utc.rag.persistence.repository.CampusesRepository;
+import vn.edu.utc.rag.persistence.repository.CurriculumCoursesRepository;
+import vn.edu.utc.rag.persistence.repository.CycleMethodsRepository;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
+import vn.edu.utc.rag.persistence.repository.GuideEntriesRepository;
+import vn.edu.utc.rag.persistence.repository.ProgramOfferingsRepository;
+import vn.edu.utc.rag.persistence.repository.ScheduleEventsRepository;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository;
 import vn.edu.utc.rag.persistence.repository.query.EditorialQueryRepository;
-import vn.edu.utc.rag.security.*;
-import vn.edu.utc.rag.validation.EditorialInput;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
+import vn.edu.utc.rag.service.audit.AuditService;
 
 @Service
 @Transactional()
@@ -33,23 +50,22 @@ public class EditorialService {
       Permissions permissions,
       PageRequestFactory pages,
       EditorialQueryRepository repository,
-      vn.edu.utc.rag.service.audit.AuditService audit,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.CampusesRepository campusesJpa,
-      vn.edu.utc.rag.mapper.editorial.EditorialMapper editorialMapper,
-      vn.edu.utc.rag.persistence.repository.CycleMethodsRepository cycleMethodsJpa,
-      vn.edu.utc.rag.persistence.repository.AdmissionChoicesRepository admissionChoicesJpa,
-      vn.edu.utc.rag.persistence.repository.AdmissionOptionsRepository admissionOptionsJpa,
-      vn.edu.utc.rag.persistence.repository.AdmissionOptionCombinationsRepository
-          admissionOptionCombinationsJpa,
-      vn.edu.utc.rag.persistence.repository.AdmissionCutoffsRepository admissionCutoffsJpa,
-      vn.edu.utc.rag.persistence.repository.CurriculumCoursesRepository curriculumCoursesJpa,
-      vn.edu.utc.rag.persistence.repository.GuideEntriesRepository guideEntriesJpa,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa,
-      vn.edu.utc.rag.persistence.repository.ScheduleEventsRepository scheduleEventsJpa,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa,
-      vn.edu.utc.rag.persistence.repository.ProgramOfferingsRepository programOfferingsJpa,
+      AuditService audit,
+      EntityMapper views,
+      CampusesRepository campusesJpa,
+      EditorialMapper editorialMapper,
+      CycleMethodsRepository cycleMethodsJpa,
+      AdmissionChoicesRepository admissionChoicesJpa,
+      AdmissionOptionsRepository admissionOptionsJpa,
+      AdmissionOptionCombinationsRepository admissionOptionCombinationsJpa,
+      AdmissionCutoffsRepository admissionCutoffsJpa,
+      CurriculumCoursesRepository curriculumCoursesJpa,
+      GuideEntriesRepository guideEntriesJpa,
+      ScoreRuleInputsRepository scoreRuleInputsJpa,
+      ScoreRuleBandsRepository scoreRuleBandsJpa,
+      ScheduleEventsRepository scheduleEventsJpa,
+      DocumentRevisionsRepository documentRevisionsJpa,
+      ProgramOfferingsRepository programOfferingsJpa,
       AdmissionCyclesRepository admissionCycles,
       ProgramOfferingsRepository programOfferings,
       GuideItemsRepository guideItems,
@@ -432,23 +448,21 @@ public class EditorialService {
 
   private final EditorialQueryRepository repository;
 
-  private final vn.edu.utc.rag.service.audit.AuditService audit;
+  private final AuditService audit;
 
   private Map<String, Object> findRecordsForItem(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k, boolean lock) {
+      Map<String, ?> parameters, EditorialKind k, boolean lock) {
     return item(k, ((Number) parameters.get("id")).longValue(), lock);
   }
 
   private Map<String, Object> findCampusesForCreate(Map<String, ?> parameters) {
-    var result = campusesJpa.findAllByCode((String) views.value(parameters, "code", String.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    var result = campusesJpa.findByCode((String) views.value(parameters, "code", String.class));
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.CampusesRepository campusesJpa;
+  private final CampusesRepository campusesJpa;
 
   private Map<String, Object> findRecordsForCreate(Map<String, ?> parameters, String table) {
     var kind =
@@ -463,8 +477,7 @@ public class EditorialService {
         row.get(table.equals("admission_cycles") ? "admission_year" : "entry_year"));
   }
 
-  private Map<String, Object> insertIdentity(
-      vn.edu.utc.rag.domain.editorial.EditorialKind k, Map<String, Object> fields) {
+  private Map<String, Object> insertIdentity(EditorialKind k, Map<String, Object> fields) {
     return switch (k.table()) {
       case "admission_cycles" ->
           views.of(admissionCycles.saveAndFlush(editorialMapper.toAdmissionCycles(fields)));
@@ -478,10 +491,9 @@ public class EditorialService {
     };
   }
 
-  private final vn.edu.utc.rag.mapper.editorial.EditorialMapper editorialMapper;
+  private final EditorialMapper editorialMapper;
 
-  private Map<String, Object> findRecordsForVersion(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private Map<String, Object> findRecordsForVersion(Map<String, ?> parameters, EditorialKind k) {
     return version(
         k,
         ((Number) parameters.get("v")).longValue(),
@@ -497,7 +509,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.CycleMethodsRepository cycleMethodsJpa;
+  private final CycleMethodsRepository cycleMethodsJpa;
 
   private List<Map<String, Object>> findAdmissionChoicesForChildren(Map<String, ?> parameters) {
     var result =
@@ -507,8 +519,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.AdmissionChoicesRepository
-      admissionChoicesJpa;
+  private final AdmissionChoicesRepository admissionChoicesJpa;
 
   private List<Map<String, Object>> findAdmissionOptionsForChildren(Map<String, ?> parameters) {
     return admissionOptionsJpa
@@ -523,8 +534,7 @@ public class EditorialService {
         .toList();
   }
 
-  private final vn.edu.utc.rag.persistence.repository.AdmissionOptionsRepository
-      admissionOptionsJpa;
+  private final AdmissionOptionsRepository admissionOptionsJpa;
 
   private List<Map<String, Object>> findAdmissionOptionCombinationsForChildren(
       Map<String, ?> parameters) {
@@ -535,8 +545,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.AdmissionOptionCombinationsRepository
-      admissionOptionCombinationsJpa;
+  private final AdmissionOptionCombinationsRepository admissionOptionCombinationsJpa;
 
   private List<Map<String, Object>> findAdmissionCutoffsForChildren(Map<String, ?> parameters) {
     var result =
@@ -546,8 +555,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.AdmissionCutoffsRepository
-      admissionCutoffsJpa;
+  private final AdmissionCutoffsRepository admissionCutoffsJpa;
 
   private List<Map<String, Object>> findCurriculumCoursesForChildren(Map<String, ?> parameters) {
     var result =
@@ -557,8 +565,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.CurriculumCoursesRepository
-      curriculumCoursesJpa;
+  private final CurriculumCoursesRepository curriculumCoursesJpa;
 
   private List<Map<String, Object>> findGuideEntriesForChildren(Map<String, ?> parameters) {
     var result =
@@ -568,7 +575,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.GuideEntriesRepository guideEntriesJpa;
+  private final GuideEntriesRepository guideEntriesJpa;
 
   private List<Map<String, Object>> findScoreRuleInputsForChildren(Map<String, ?> parameters) {
     var result =
@@ -578,7 +585,7 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa;
+  private final ScoreRuleInputsRepository scoreRuleInputsJpa;
 
   private List<Map<String, Object>> findScoreRuleBandsForChildren(Map<String, ?> parameters) {
     var result =
@@ -588,10 +595,10 @@ public class EditorialService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa;
+  private final ScoreRuleBandsRepository scoreRuleBandsJpa;
 
   private List<Map<String, Object>> findRecordsForChildren(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+      Map<String, ?> parameters, EditorialKind k) {
     Long id = ((Number) parameters.get("v")).longValue();
     return (k.table().equals("admission_cycles")
             ? scheduleEventsJpa.findAllByCycleVersionIdOrderByStartsAtAscIdAsc(id)
@@ -599,26 +606,23 @@ public class EditorialService {
         .stream().map(views::of).toList();
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScheduleEventsRepository scheduleEventsJpa;
+  private final ScheduleEventsRepository scheduleEventsJpa;
 
   private Map<String, Object> findDocumentRevisionsForCheckSource(Map<String, ?> parameters) {
     var result =
         documentRevisionsJpa.findLockedById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "campus_id,revoked_at")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result
+        .map(e -> views.project(e, "campus_id,revoked_at"))
+        .orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
-  private Map<String, Object> findRecordsForSave(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private Map<String, Object> findRecordsForSave(Map<String, ?> parameters, EditorialKind k) {
     return Map.of("n", nextVersion(k, ((Number) parameters.get("id")).longValue()));
   }
 
-  private Map<String, Object> insertDraft(
-      vn.edu.utc.rag.domain.editorial.EditorialKind k, Map<String, Object> fields) {
+  private Map<String, Object> insertDraft(EditorialKind k, Map<String, Object> fields) {
     return switch (k.versions()) {
       case "admission_cycle_versions" ->
           views.of(
@@ -638,8 +642,7 @@ public class EditorialService {
     };
   }
 
-  private Map<String, Object> findRecordsForSave2(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private Map<String, Object> findRecordsForSave2(Map<String, ?> parameters, EditorialKind k) {
     return version(
         k,
         ((Number) parameters.get("v")).longValue(),
@@ -647,8 +650,7 @@ public class EditorialService {
         true);
   }
 
-  private int applyRecordsForSave(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private int applyRecordsForSave(Map<String, ?> parameters, EditorialKind k) {
     updateDraft(k, ((Number) parameters.get("v")).longValue(), parameters);
     return 1;
   }
@@ -723,8 +725,7 @@ public class EditorialService {
     }
   }
 
-  private int applyRecordsForDeleteChildren(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private int applyRecordsForDeleteChildren(Map<String, ?> parameters, EditorialKind k) {
     Long id = ((Number) parameters.get("v")).longValue();
     if (k.table().equals("admission_cycles")) scheduleEventsJpa.deleteByCycleVersionId(id);
     else scheduleEventsJpa.deleteByGuideVersionId(id);
@@ -761,25 +762,21 @@ public class EditorialService {
 
   private Map<String, Object> findProgramOfferingsForPutChildren(Map<String, ?> parameters) {
     var result = programOfferingsJpa.findById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "campus_id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "campus_id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ProgramOfferingsRepository
-      programOfferingsJpa;
+  private final ProgramOfferingsRepository programOfferingsJpa;
 
   private Map<String, Object> createAdmissionOptions(Map<String, Object> fields) {
     return views.of(admissionOptionsJpa.saveAndFlush(editorialMapper.toAdmissionOptions(fields)));
   }
 
   private List<Map<String, Object>> findRecordsForPublication(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+      Map<String, ?> parameters, EditorialKind k) {
     return publication(k, ((Number) parameters.get("id")).longValue());
   }
 
-  private Map<String, Object> findRecordsForPublish(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private Map<String, Object> findRecordsForPublish(Map<String, ?> parameters, EditorialKind k) {
     return version(
         k,
         ((Number) parameters.get("v")).longValue(),
@@ -791,20 +788,17 @@ public class EditorialService {
     return verifiedSource(((Number) parameters.get("id")).longValue());
   }
 
-  private int applyRecordsForPublish(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private int applyRecordsForPublish(Map<String, ?> parameters, EditorialKind k) {
     archivePublished(k, ((Number) parameters.get("id")).longValue());
     return 1;
   }
 
-  private int applyRecordsForPublish2(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private int applyRecordsForPublish2(Map<String, ?> parameters, EditorialKind k) {
     publish(k, ((Number) parameters.get("id")).longValue(), (UUID) parameters.get("u"));
     return 1;
   }
 
-  private int applyRecordsForPublish3(
-      Map<String, ?> parameters, vn.edu.utc.rag.domain.editorial.EditorialKind k) {
+  private int applyRecordsForPublish3(Map<String, ?> parameters, EditorialKind k) {
     incrementPublication(k, ((Number) parameters.get("id")).longValue());
     return 1;
   }
@@ -812,7 +806,7 @@ public class EditorialService {
   private List<Map<String, Object>> findCycleMethodsForVerifyChildSources(
       Map<String, ?> parameters) {
     Long id = ((Number) parameters.get("v")).longValue();
-    return java.util.stream.Stream.of(
+    return Stream.of(
             cycleMethodsJpa.findSourceIdsByVersion(id),
             admissionChoicesJpa.findSourceIdsByVersion(id),
             admissionCutoffsJpa.findSourceIdsByVersion(id))
@@ -828,12 +822,9 @@ public class EditorialService {
   }
 
   private Map<String, Object> verifiedSource(Long id) {
-    var source =
-        documentRevisionsJpa
-            .findById(id)
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+    var source = documentRevisionsJpa.findById(id).orElseThrow(ApiException::missing);
     if (!Boolean.TRUE.equals(source.getSourceVerified()) || source.getRevokedAt() != null)
-      throw vn.edu.utc.rag.exception.ApiException.missing();
+      throw ApiException.missing();
     return Map.of("id", source.getId().toString());
   }
 

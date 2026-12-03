@@ -5,6 +5,8 @@ import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.persistence.internal.NativeSqlExecutor;
+import vn.edu.utc.rag.persistence.query.QueryPage;
+import vn.edu.utc.rag.persistence.query.QueryPages;
 
 @Repository
 @Transactional
@@ -12,8 +14,7 @@ public class ScoreRuleQueryRepository {
 
   private final NativeSqlExecutor query;
 
-  public ScoreRuleQueryRepository(
-      NativeSqlExecutor query, vn.edu.utc.rag.persistence.query.QueryPages queryPages) {
+  public ScoreRuleQueryRepository(NativeSqlExecutor query, QueryPages queryPages) {
     this.query = query;
     this.queryPages = queryPages;
   }
@@ -25,16 +26,15 @@ public class ScoreRuleQueryRepository {
         parameters);
   }
 
-  private final vn.edu.utc.rag.persistence.query.QueryPages queryPages;
+  private final QueryPages queryPages;
 
-  public Map<String, Object> findPageForRules(
-      Map<String, ?> input, vn.edu.utc.rag.persistence.query.QueryPage req) {
+  public Map<String, Object> findPageForRules(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
         "SELECT id,campus_code,admission_year AS"
             + " year,method_code,version_id,output_scale_code,source,updated_at FROM"
             + " api_score_rules WHERE true"
-            + vn.edu.utc.rag.persistence.query.QueryPages.filters(
+            + QueryPages.filters(
                 req,
                 parameters,
                 Map.of(

@@ -2,15 +2,22 @@ package vn.edu.utc.rag.service.ingestion;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.*;
+import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permissions;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.dto.response.ingestion.CrawlJobResult;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.CrawlJobsEntity;
+import vn.edu.utc.rag.persistence.repository.CrawlJobsRepository;
+import vn.edu.utc.rag.persistence.repository.CrawlSourcesRepository;
 import vn.edu.utc.rag.persistence.repository.query.OpsQueryRepository;
-import vn.edu.utc.rag.security.*;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
+import vn.edu.utc.rag.service.audit.AuditService;
 
 @Service()
 @Transactional()
@@ -27,10 +34,10 @@ public class OpsService {
       PageRequestFactory pages,
       RateLimits limits,
       OpsQueryRepository repository,
-      vn.edu.utc.rag.service.audit.AuditService audit,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.CrawlJobsRepository crawlJobsJpa,
-      vn.edu.utc.rag.persistence.repository.CrawlSourcesRepository crawlSourcesJpa) {
+      AuditService audit,
+      EntityMapper views,
+      CrawlJobsRepository crawlJobsJpa,
+      CrawlSourcesRepository crawlSourcesJpa) {
     this.permissions = permissions;
     this.pages = pages;
     this.limits = limits;
@@ -75,27 +82,23 @@ public class OpsService {
 
   private final OpsQueryRepository repository;
 
-  private final vn.edu.utc.rag.service.audit.AuditService audit;
+  private final AuditService audit;
 
   private Map<String, Object> findCrawlJobsForJob(Map<String, ?> parameters) {
     var result = crawlJobsJpa.findById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.CrawlJobsRepository crawlJobsJpa;
+  private final CrawlJobsRepository crawlJobsJpa;
 
   private Map<String, Object> findCrawlSourcesForCreate(Map<String, ?> parameters) {
     var result = crawlSourcesJpa.findLockedById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.CrawlSourcesRepository crawlSourcesJpa;
+  private final CrawlSourcesRepository crawlSourcesJpa;
 
   private List<Map<String, Object>> findCrawlJobsForCreate(Map<String, ?> parameters) {
     return crawlJobsJpa
@@ -107,11 +110,11 @@ public class OpsService {
   }
 
   private Map<String, Object> findCrawlJobsForCreate2(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.CrawlJobsEntity();
+    var entity = new CrawlJobsEntity();
     entity.setSourceId((Long) views.value(parameters, "s", Long.class));
     entity.setRequestedBy((UUID) views.value(parameters, "u", UUID.class));
     entity.setStatus("PENDING");
-    entity.setRunAfter(java.time.Instant.now());
+    entity.setRunAfter(Instant.now());
     entity.setAttemptNo(0);
     var saved = crawlJobsJpa.saveAndFlush(entity);
     return views.project(saved, "*");

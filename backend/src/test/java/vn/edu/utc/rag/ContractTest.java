@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.*;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.controller.administration.AdminController;
 import vn.edu.utc.rag.controller.catalog.CatalogController;
 import vn.edu.utc.rag.controller.chat.ChatController;
@@ -91,9 +92,9 @@ class ContractTest {
 
   @Test
   void idAndDecimalParsingDoesNotLosePrecision() {
-    assertThat(vn.edu.utc.rag.validation.Input.id("9007199254740993")).isEqualTo(9007199254740993L);
-    assertThat(vn.edu.utc.rag.validation.Input.decimal("8.50").toPlainString()).isEqualTo("8.50");
-    assertThatThrownBy(() -> vn.edu.utc.rag.validation.Input.id(9007199254740993L))
+    assertThat(Input.id("9007199254740993")).isEqualTo(9007199254740993L);
+    assertThat(Input.decimal("8.50").toPlainString()).isEqualTo("8.50");
+    assertThatThrownBy(() -> Input.id(9007199254740993L))
         .isInstanceOf(vn.edu.utc.rag.exception.ApiException.class);
   }
 }

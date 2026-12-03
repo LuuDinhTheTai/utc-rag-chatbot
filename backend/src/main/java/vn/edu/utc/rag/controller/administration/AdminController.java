@@ -4,10 +4,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.dto.request.administration.AccountStatusRequest;
 import vn.edu.utc.rag.dto.request.administration.RoleAssignmentRequest;
 import vn.edu.utc.rag.service.administration.AdminService;
-import vn.edu.utc.rag.validation.Input;
 
 @RestController
 @RequestMapping("/api/v1/admin")

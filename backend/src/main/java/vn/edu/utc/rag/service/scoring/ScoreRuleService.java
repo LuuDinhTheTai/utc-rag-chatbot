@@ -1,13 +1,15 @@
 package vn.edu.utc.rag.service.scoring;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository;
+import vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository;
 import vn.edu.utc.rag.persistence.repository.query.ScoreRuleQueryRepository;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
 
 @Service()
 @Transactional()
@@ -21,9 +23,9 @@ public class ScoreRuleService {
       PageRequestFactory pages,
       ScoringService service,
       ScoreRuleQueryRepository repository,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa,
-      vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa) {
+      EntityMapper views,
+      ScoreRuleInputsRepository scoreRuleInputsJpa,
+      ScoreRuleBandsRepository scoreRuleBandsJpa) {
     this.pages = pages;
     this.service = service;
     this.repository = repository;
@@ -66,9 +68,9 @@ public class ScoreRuleService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleInputsRepository scoreRuleInputsJpa;
+  private final ScoreRuleInputsRepository scoreRuleInputsJpa;
 
   private List<Map<String, Object>> findScoreRuleBandsForForm(Map<String, ?> parameters) {
     var result =
@@ -78,5 +80,5 @@ public class ScoreRuleService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ScoreRuleBandsRepository scoreRuleBandsJpa;
+  private final ScoreRuleBandsRepository scoreRuleBandsJpa;
 }

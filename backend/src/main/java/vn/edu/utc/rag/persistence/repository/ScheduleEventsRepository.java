@@ -1,13 +1,14 @@
 package vn.edu.utc.rag.persistence.repository;
 
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
-import vn.edu.utc.rag.persistence.entity.*;
+import vn.edu.utc.rag.persistence.entity.ScheduleEventsEntity;
 
 public interface ScheduleEventsRepository extends JpaRepository<ScheduleEventsEntity, Long> {
 
-  java.util.List<ScheduleEventsEntity> findAllByCycleVersionIdOrderByStartsAtAscIdAsc(Long version);
+  List<ScheduleEventsEntity> findAllByCycleVersionIdOrderByStartsAtAscIdAsc(Long version);
 
-  java.util.List<ScheduleEventsEntity> findAllByGuideVersionIdOrderByStartsAtAscIdAsc(Long version);
+  List<ScheduleEventsEntity> findAllByGuideVersionIdOrderByStartsAtAscIdAsc(Long version);
 
   void deleteByCycleVersionId(Long version);
 

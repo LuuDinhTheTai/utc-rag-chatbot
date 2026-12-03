@@ -7,13 +7,13 @@ import java.util.*;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import vn.edu.utc.rag.common.http.EntityTags;
+import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.dto.request.common.PublicationRequest;
 import vn.edu.utc.rag.dto.request.ingestion.CreateProgramRequest;
 import vn.edu.utc.rag.dto.request.ingestion.RevokeDocumentRequest;
 import vn.edu.utc.rag.dto.request.ingestion.UploadDocumentRequest;
 import vn.edu.utc.rag.service.ingestion.DocumentService;
 import vn.edu.utc.rag.service.ingestion.ProgramService;
-import vn.edu.utc.rag.validation.Input;
 
 @RestController
 @RequestMapping("/api/v1/editorial")

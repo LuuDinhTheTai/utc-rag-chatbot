@@ -4,20 +4,31 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.nio.file.*;
 import java.security.MessageDigest;
-import java.time.*;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.*;
 import org.springframework.web.multipart.MultipartFile;
 import vn.edu.utc.rag.common.http.EntityTags;
+import vn.edu.utc.rag.configuration.security.Permissions;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.integration.pdf.PdfInspector;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity;
+import vn.edu.utc.rag.persistence.query.CampusScope;
+import vn.edu.utc.rag.persistence.repository.CampusesRepository;
+import vn.edu.utc.rag.persistence.repository.DocumentChunksRepository;
+import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
+import vn.edu.utc.rag.persistence.repository.KnowledgeDocumentsRepository;
 import vn.edu.utc.rag.persistence.repository.query.DocumentQueryRepository;
-import vn.edu.utc.rag.security.*;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
+import vn.edu.utc.rag.service.audit.AuditService;
 
 @Service
 @Transactional()
@@ -42,12 +53,12 @@ public class DocumentService {
       @Value("${app.upload-directory}") String uploads,
       @Value("${app.ollama.embedding-model}") String model,
       DocumentQueryRepository repository,
-      vn.edu.utc.rag.service.audit.AuditService audit,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository documentRevisionsJpa,
-      vn.edu.utc.rag.persistence.repository.CampusesRepository campusesJpa,
-      vn.edu.utc.rag.persistence.repository.KnowledgeDocumentsRepository knowledgeDocumentsJpa,
-      vn.edu.utc.rag.persistence.repository.DocumentChunksRepository documentChunksJpa) {
+      AuditService audit,
+      EntityMapper views,
+      DocumentRevisionsRepository documentRevisionsJpa,
+      CampusesRepository campusesJpa,
+      KnowledgeDocumentsRepository knowledgeDocumentsJpa,
+      DocumentChunksRepository documentChunksJpa) {
     this.pdfInspector = pdfInspector;
     this.permissions = permissions;
     this.pages = pages;
@@ -97,7 +108,7 @@ public class DocumentService {
     Object campus =
         campusCode == null ? null : findCampusesForUpload(Map.of("code", campusCode)).get("id");
     var actor = permissions.check(req, campus, "STAFF_EDITOR");
-    limits.hit("upload:" + actor, 10, java.time.Duration.ofMinutes(1));
+    limits.hit("upload:" + actor, 10, Duration.ofMinutes(1));
     official(url);
     if (title == null
         || title.isBlank()
@@ -154,16 +165,14 @@ public class DocumentService {
   }
 
   public Object revisions(long document, HttpServletRequest req) {
-    vn.edu.utc.rag.persistence.query.CampusScope scope =
-        permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
+    CampusScope scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
     var args = new HashMap<String, Object>(Map.of("d", document));
     repository.findRecordsForRevisions(args, scope);
     return repository.findPageForRevisions(args, pages.request(req), scope);
   }
 
   public Map<String, Object> publication(long document, HttpServletRequest req) {
-    vn.edu.utc.rag.persistence.query.CampusScope scope =
-        permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
+    CampusScope scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
     repository.findRecordsForPublication(Map.of("d", document), scope);
     var parent = findKnowledgeDocumentsForPublication(Map.of("id", document));
     var rows = repository.findRecordsForPublication2(Map.of("d", document), scope);
@@ -200,8 +209,7 @@ public class DocumentService {
         throw ApiException.conflict("No indexed chunks or incompatible embedding model.");
     } else {
       publication(document, req);
-      vn.edu.utc.rag.persistence.query.CampusScope scope =
-          permissions.campusScope(req, "STAFF_REVIEWER");
+      CampusScope scope = permissions.campusScope(req, "STAFF_REVIEWER");
       var accessible = repository.findRecordsForPublish(Map.of("d", document), scope);
       actor = permissions.check(req, accessible.get("campus_id"), "STAFF_REVIEWER");
     }
@@ -230,31 +238,26 @@ public class DocumentService {
 
   private final DocumentQueryRepository repository;
 
-  private final vn.edu.utc.rag.service.audit.AuditService audit;
+  private final AuditService audit;
 
   private Map<String, Object> findDocumentRevisionsForRevision(Map<String, ?> parameters) {
     var result = documentRevisionsJpa.findById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository
-      documentRevisionsJpa;
+  private final DocumentRevisionsRepository documentRevisionsJpa;
 
   private Map<String, Object> findCampusesForUpload(Map<String, ?> parameters) {
-    var result = campusesJpa.findAllByCode((String) views.value(parameters, "code", String.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    var result = campusesJpa.findByCode((String) views.value(parameters, "code", String.class));
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.CampusesRepository campusesJpa;
+  private final CampusesRepository campusesJpa;
 
   private Map<String, Object> findDocumentRevisionsForUpload(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity();
+    var entity = new DocumentRevisionsEntity();
     entity.setDocumentId((Long) views.value(parameters, "d", Long.class));
     entity.setUploadedBy((UUID) views.value(parameters, "u", UUID.class));
     entity.setCampusId((Short) views.value(parameters, "c", Short.class));
@@ -266,54 +269,49 @@ public class DocumentService {
     entity.setPipelineKey("pdf-v1");
     entity.setEmbeddingModel((String) views.value(parameters, "model", String.class));
     entity.setStatus("INDEXING");
-    entity.setUpdatedAt(java.time.Instant.now());
+    entity.setUpdatedAt(Instant.now());
     var saved = documentRevisionsJpa.saveAndFlush(entity);
     return views.project(saved, "*");
   }
 
   private Map<String, Object> findKnowledgeDocumentsForPublication(Map<String, ?> parameters) {
     var result = knowledgeDocumentsJpa.findById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "publication_version")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result
+        .map(e -> views.project(e, "publication_version"))
+        .orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.KnowledgeDocumentsRepository
-      knowledgeDocumentsJpa;
+  private final KnowledgeDocumentsRepository knowledgeDocumentsJpa;
 
   private Map<String, Object> findKnowledgeDocumentsForPublish(Map<String, ?> parameters) {
     var result =
         knowledgeDocumentsJpa.findLockedById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
   private List<Map<String, Object>> findDocumentRevisionsForPublish(Map<String, ?> parameters) {
     var result =
-        documentRevisionsJpa.findPublishedByDocumentId(
-            (Long) views.value(parameters, "d", Long.class));
+        documentRevisionsJpa.findAllByDocumentIdAndStatus(
+            (Long) views.value(parameters, "d", Long.class), "PUBLISHED");
     var rows = result.stream().map(e -> views.project(e, "campus_id")).toList();
     return rows;
   }
 
   private Map<String, Object> findDocumentRevisionsForPublish2(Map<String, ?> parameters) {
     var result =
-        documentRevisionsJpa.findAllByIdAndDocumentId(
+        documentRevisionsJpa.findByIdAndDocumentId(
             (Long) views.value(parameters, "v", Long.class),
             (Long) views.value(parameters, "d", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
   private Map<String, Object> findDocumentChunksForPublish(Map<String, ?> parameters) {
     var result =
         documentChunksJpa.countByRevisionId((Long) views.value(parameters, "id", Long.class));
-    return java.util.Map.of("n", result.toString());
+    return Map.of("n", result.toString());
   }
 
-  private final vn.edu.utc.rag.persistence.repository.DocumentChunksRepository documentChunksJpa;
+  private final DocumentChunksRepository documentChunksJpa;
 
   private int applyDocumentRevisionsForPublish(Map<String, ?> parameters) {
     for (var e :
@@ -321,7 +319,7 @@ public class DocumentService {
             ((Number) parameters.get("d")).longValue(), "PUBLISHED")) {
       e.setStatus("ARCHIVED");
       e.setLockVersion(e.getLockVersion() + 1);
-      e.setUpdatedAt(java.time.Instant.now());
+      e.setUpdatedAt(Instant.now());
     }
     documentRevisionsJpa.flush();
     return 1;
@@ -331,12 +329,12 @@ public class DocumentService {
     var e =
         documentRevisionsJpa
             .findById(((Number) parameters.get("id")).longValue())
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+            .orElseThrow(ApiException::missing);
     e.setStatus("PUBLISHED");
     e.setSourceVerified(true);
     e.setReviewedBy((UUID) parameters.get("u"));
-    e.setPublishedAt(java.time.Instant.now());
-    e.setUpdatedAt(java.time.Instant.now());
+    e.setPublishedAt(Instant.now());
+    e.setUpdatedAt(Instant.now());
     e.setLockVersion(e.getLockVersion() + 1);
     return 1;
   }
@@ -345,7 +343,7 @@ public class DocumentService {
     var e =
         knowledgeDocumentsJpa
             .findById(((Number) parameters.get("id")).longValue())
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+            .orElseThrow(ApiException::missing);
     e.setPublicationVersion(e.getPublicationVersion() + 1);
     return 1;
   }
@@ -353,20 +351,18 @@ public class DocumentService {
   private Map<String, Object> findDocumentRevisionsForRevoke(Map<String, ?> parameters) {
     var result =
         documentRevisionsJpa.findLockedById((Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "*")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
   }
 
   private int applyDocumentRevisionsForRevoke(Map<String, ?> parameters) {
     var e =
         documentRevisionsJpa
             .findById(((Number) parameters.get("id")).longValue())
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
-    if (e.getRevokedAt() == null) e.setRevokedAt(java.time.Instant.now());
+            .orElseThrow(ApiException::missing);
+    if (e.getRevokedAt() == null) e.setRevokedAt(Instant.now());
     e.setRevocationReason((String) parameters.get("reason"));
     e.setStatus("REVOKED");
-    e.setUpdatedAt(java.time.Instant.now());
+    e.setUpdatedAt(Instant.now());
     e.setLockVersion(e.getLockVersion() + 1);
     return 1;
   }
@@ -375,7 +371,7 @@ public class DocumentService {
     var e =
         knowledgeDocumentsJpa
             .findById(((Number) parameters.get("id")).longValue())
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+            .orElseThrow(ApiException::missing);
     e.setPublicationVersion(e.getPublicationVersion() + 1);
     return 1;
   }

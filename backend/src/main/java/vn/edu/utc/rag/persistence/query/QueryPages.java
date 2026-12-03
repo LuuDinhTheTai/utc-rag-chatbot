@@ -3,26 +3,26 @@ package vn.edu.utc.rag.persistence.query;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import vn.edu.utc.rag.common.json.JsonCodec;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.persistence.internal.NativeSqlExecutor;
 
 @Component
 public class QueryPages {
 
-  private final vn.edu.utc.rag.persistence.internal.NativeSqlExecutor db;
+  private final NativeSqlExecutor db;
 
   private final JsonCodec json;
 
   private final byte[] secret;
 
   public QueryPages(
-      vn.edu.utc.rag.persistence.internal.NativeSqlExecutor db,
-      JsonCodec json,
-      @Value("${app.cursor-secret}") String secret) {
+      NativeSqlExecutor db, JsonCodec json, @Value("${app.cursor-secret}") String secret) {
     this.db = db;
     this.json = json;
     if (secret.length() < 32)
@@ -103,7 +103,7 @@ public class QueryPages {
                   var p = s.split(":");
                   return p[0] + " " + p[2];
                 })
-            .collect(java.util.stream.Collectors.joining(","));
+            .collect(Collectors.joining(","));
     params.put("page_limit", limit + 1);
     var rows =
         db.list(

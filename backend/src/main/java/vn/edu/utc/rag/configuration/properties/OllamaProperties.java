@@ -3,6 +3,7 @@ package vn.edu.utc.rag.config.properties;
 import jakarta.validation.constraints.*;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -19,7 +20,7 @@ public record OllamaProperties(
   public boolean isValidConnection() {
     return baseUrl != null
         && baseUrl.getHost() != null
-        && java.util.Set.of("http", "https").contains(baseUrl.getScheme())
+        && Set.of("http", "https").contains(baseUrl.getScheme())
         && connectTimeout != null
         && connectTimeout.isPositive()
         && readTimeout != null

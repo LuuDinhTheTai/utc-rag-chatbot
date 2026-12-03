@@ -1,13 +1,18 @@
-package vn.edu.utc.rag.security;
+package vn.edu.utc.rag.configuration.security;
 
 import jakarta.servlet.http.*;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.time.*;
 import java.util.*;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.repository.ConversationsRepository;
+import vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository;
+import vn.edu.utc.rag.persistence.repository.UsersRepository;
 
 @Component
 @Transactional()
@@ -18,10 +23,10 @@ public class Access {
   public record Guest(String hash, Instant expires) implements Serializable {}
 
   public Access(
-      vn.edu.utc.rag.persistence.repository.UsersRepository users,
-      vn.edu.utc.rag.persistence.repository.ConversationsRepository conversations,
-      vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository attempts,
-      vn.edu.utc.rag.mapper.common.EntityMapper views) {
+      UsersRepository users,
+      ConversationsRepository conversations,
+      PersonalityAttemptsRepository attempts,
+      EntityMapper views) {
     this.users = users;
     this.conversations = conversations;
     this.attempts = attempts;
@@ -89,33 +94,28 @@ public class Access {
     try {
       return HexFormat.of()
           .formatHex(
-              MessageDigest.getInstance("SHA-256")
-                  .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+              MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException e) {
       throw new IllegalStateException(e);
     }
   }
 
-  private final vn.edu.utc.rag.persistence.repository.UsersRepository users;
+  private final UsersRepository users;
 
   private Map<String, Object> findRecordsForOwn(Map<String, ?> parameters, String table) {
     UUID id = (UUID) parameters.get("id");
     Object entity =
         switch (table) {
-          case "conversations" ->
-              conversations
-                  .findById(id)
-                  .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
-          case "personality_attempts" ->
-              attempts.findById(id).orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+          case "conversations" -> conversations.findById(id).orElseThrow(ApiException::missing);
+          case "personality_attempts" -> attempts.findById(id).orElseThrow(ApiException::missing);
           default -> throw new IllegalArgumentException("Unsupported ownership resource");
         };
     return views.of(entity);
   }
 
-  private final vn.edu.utc.rag.persistence.repository.ConversationsRepository conversations;
+  private final ConversationsRepository conversations;
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository attempts;
+  private final PersonalityAttemptsRepository attempts;
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 }

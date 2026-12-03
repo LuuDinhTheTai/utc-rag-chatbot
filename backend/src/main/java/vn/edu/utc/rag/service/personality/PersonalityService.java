@@ -3,16 +3,29 @@ package vn.edu.utc.rag.service.personality;
 import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.*;
+import java.time.Instant;
 import java.util.*;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.common.json.JsonCodec;
+import vn.edu.utc.rag.configuration.security.Access;
+import vn.edu.utc.rag.configuration.security.RateLimits;
+import vn.edu.utc.rag.configuration.validation.Input;
+import vn.edu.utc.rag.configuration.web.pagination.PageRequestFactory;
 import vn.edu.utc.rag.exception.ApiException;
+import vn.edu.utc.rag.mapper.common.EntityMapper;
+import vn.edu.utc.rag.persistence.entity.PersonalityAnswersEntity;
+import vn.edu.utc.rag.persistence.entity.PersonalityAttemptsEntity;
+import vn.edu.utc.rag.persistence.repository.PersonalityAnswersRepository;
+import vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository;
+import vn.edu.utc.rag.persistence.repository.PersonalityOptionsRepository;
+import vn.edu.utc.rag.persistence.repository.PersonalityProfilesRepository;
+import vn.edu.utc.rag.persistence.repository.PersonalityQuestionsRepository;
+import vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository;
 import vn.edu.utc.rag.persistence.repository.query.PersonalityQueryRepository;
-import vn.edu.utc.rag.security.*;
 import vn.edu.utc.rag.service.catalog.CatalogService;
-import vn.edu.utc.rag.validation.Input;
-import vn.edu.utc.rag.web.pagination.PageRequestFactory;
 
 @Service
 @Transactional()
@@ -32,14 +45,13 @@ public class PersonalityService {
       PageRequestFactory pages,
       RateLimits limits,
       PersonalityQueryRepository repository,
-      vn.edu.utc.rag.mapper.common.EntityMapper views,
-      vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository
-          questionnaireVersionsJpa,
-      vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository personalityAttemptsJpa,
-      vn.edu.utc.rag.persistence.repository.PersonalityQuestionsRepository personalityQuestionsJpa,
-      vn.edu.utc.rag.persistence.repository.PersonalityAnswersRepository personalityAnswersJpa,
-      vn.edu.utc.rag.persistence.repository.PersonalityOptionsRepository personalityOptionsJpa,
-      vn.edu.utc.rag.persistence.repository.PersonalityProfilesRepository personalityProfilesJpa,
+      EntityMapper views,
+      QuestionnaireVersionsRepository questionnaireVersionsJpa,
+      PersonalityAttemptsRepository personalityAttemptsJpa,
+      PersonalityQuestionsRepository personalityQuestionsJpa,
+      PersonalityAnswersRepository personalityAnswersJpa,
+      PersonalityOptionsRepository personalityOptionsJpa,
+      PersonalityProfilesRepository personalityProfilesJpa,
       CatalogService catalog) {
     this.json = json;
     this.access = access;
@@ -209,40 +221,33 @@ public class PersonalityService {
 
   private Map<String, Object> findQuestionnaireVersionsForCreate(Map<String, ?> parameters) {
     var result =
-        questionnaireVersionsJpa.findPublishedById(
-            (Long) views.value(parameters, "id", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+        questionnaireVersionsJpa.findByIdAndStatus(
+            (Long) views.value(parameters, "id", Long.class), "PUBLISHED");
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
-  private final vn.edu.utc.rag.mapper.common.EntityMapper views;
+  private final EntityMapper views;
 
-  private final vn.edu.utc.rag.persistence.repository.QuestionnaireVersionsRepository
-      questionnaireVersionsJpa;
+  private final QuestionnaireVersionsRepository questionnaireVersionsJpa;
 
   private Map<String, Object> findPersonalityAttemptsForCreate(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.PersonalityAttemptsEntity();
+    var entity = new PersonalityAttemptsEntity();
     entity.setQuestionnaireVersionId((Long) views.value(parameters, "v", Long.class));
     entity.setOwnerUserId((UUID) views.value(parameters, "u", UUID.class));
     entity.setGuestTokenHash((String) views.value(parameters, "g", String.class));
     entity.setStatus("IN_PROGRESS");
-    entity.setCreatedAt(java.time.Instant.now());
+    entity.setCreatedAt(Instant.now());
     entity.setExpiresAt((Instant) views.value(parameters, "expires", Instant.class));
     var saved = personalityAttemptsJpa.saveAndFlush(entity);
     return views.project(saved, "*");
   }
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityAttemptsRepository
-      personalityAttemptsJpa;
+  private final PersonalityAttemptsRepository personalityAttemptsJpa;
 
   private Map<String, Object> findPersonalityAttemptsForAnswers(Map<String, ?> parameters) {
     var result =
-        personalityAttemptsJpa.findLockedById(
-            (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+        personalityAttemptsJpa.findLockedById((UUID) views.value(parameters, "id", UUID.class));
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
   private List<Map<String, Object>> findPersonalityQuestionsForAnswers(Map<String, ?> parameters) {
@@ -256,24 +261,21 @@ public class PersonalityService {
         .toList();
   }
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityQuestionsRepository
-      personalityQuestionsJpa;
+  private final PersonalityQuestionsRepository personalityQuestionsJpa;
 
   private int applyPersonalityAnswersForAnswers(Map<String, ?> parameters) {
     {
       int count =
-          personalityAnswersJpa.deleteByAttemptId(
-              (java.util.UUID) views.value(parameters, "id", java.util.UUID.class));
+          personalityAnswersJpa.deleteByAttemptId((UUID) views.value(parameters, "id", UUID.class));
       personalityAnswersJpa.flush();
       return count;
     }
   }
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityAnswersRepository
-      personalityAnswersJpa;
+  private final PersonalityAnswersRepository personalityAnswersJpa;
 
   private int applyPersonalityAnswersForAnswers2(Map<String, ?> parameters) {
-    var entity = new vn.edu.utc.rag.persistence.entity.PersonalityAnswersEntity();
+    var entity = new PersonalityAnswersEntity();
     entity.setAttemptId((UUID) views.value(parameters, "id", UUID.class));
     entity.setQuestionId((Long) views.value(parameters, "q", Long.class));
     entity.setOptionId((Long) views.value(parameters, "o", Long.class));
@@ -285,16 +287,14 @@ public class PersonalityService {
   private Map<String, Object> findPersonalityAttemptsForComplete(Map<String, ?> parameters) {
     var result =
         personalityAttemptsJpa.findLockedById((UUID) views.value(parameters, "id", UUID.class));
-    var rows = result.stream().map(e -> views.project(e, "id")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "id")).orElseThrow(ApiException::missing);
   }
 
   private Map<String, Object> findPersonalityQuestionsForComplete(Map<String, ?> parameters) {
     var result =
         personalityQuestionsJpa.countByQuestionnaireVersionId(
             (Long) views.value(parameters, "v", Long.class));
-    return java.util.Map.of("n", result.toString());
+    return Map.of("n", result.toString());
   }
 
   private List<Map<String, Object>> findPersonalityAnswersForComplete(Map<String, ?> parameters) {
@@ -303,14 +303,11 @@ public class PersonalityService {
         .toList();
   }
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityOptionsRepository
-      personalityOptionsJpa;
+  private final PersonalityOptionsRepository personalityOptionsJpa;
 
   private Map<String, Object> findQuestionnaireVersionsForComplete(Map<String, ?> parameters) {
     var result = questionnaireVersionsJpa.findById((Long) views.value(parameters, "v", Long.class));
-    var rows = result.stream().map(e -> views.project(e, "scoring_config")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result.map(e -> views.project(e, "scoring_config")).orElseThrow(ApiException::missing);
   }
 
   private List<Map<String, Object>> findPersonalityProfilesForComplete(Map<String, ?> parameters) {
@@ -321,35 +318,33 @@ public class PersonalityService {
     return rows;
   }
 
-  private final vn.edu.utc.rag.persistence.repository.PersonalityProfilesRepository
-      personalityProfilesJpa;
+  private final PersonalityProfilesRepository personalityProfilesJpa;
 
   private int applyPersonalityAttemptsForComplete(Map<String, ?> parameters) {
     var e =
         personalityAttemptsJpa
             .findById((UUID) parameters.get("id"))
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
+            .orElseThrow(ApiException::missing);
     e.setStatus("COMPLETED");
     e.setProfileId(((Number) parameters.get("p")).longValue());
     e.setScoreSummary((Map<String, Object>) views.value(parameters, "scores", Map.class));
-    e.setCompletedAt(java.time.Instant.now());
+    e.setCompletedAt(Instant.now());
     return 1;
   }
 
   private Map<String, Object> findPersonalityProfilesForResult(Map<String, ?> parameters) {
     var result = personalityProfilesJpa.findById((Long) views.value(parameters, "id", Long.class));
-    var rows =
-        result.stream().map(e -> views.project(e, "id,profile_code,name,description")).toList();
-    if (rows.isEmpty()) throw vn.edu.utc.rag.exception.ApiException.missing();
-    return rows.getFirst();
+    return result
+        .map(e -> views.project(e, "id,profile_code,name,description"))
+        .orElseThrow(ApiException::missing);
   }
 
   private int applyPersonalityAttemptsForSave(Map<String, ?> parameters) {
     var e =
         personalityAttemptsJpa
             .findById((UUID) parameters.get("id"))
-            .orElseThrow(vn.edu.utc.rag.exception.ApiException::missing);
-    if (e.getSavedAt() == null) e.setSavedAt(java.time.Instant.now());
+            .orElseThrow(ApiException::missing);
+    if (e.getSavedAt() == null) e.setSavedAt(Instant.now());
     return 1;
   }
 

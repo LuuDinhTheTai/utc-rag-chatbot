@@ -1,6 +1,8 @@
 package vn.edu.utc.rag.common.json;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -21,8 +23,7 @@ public class JsonCodec {
     }
   }
 
-  public Map<String, Object> decode(byte[] bytes) throws java.io.IOException {
-    return mapper.readValue(
-        bytes, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+  public Map<String, Object> decode(byte[] bytes) throws IOException {
+    return mapper.readValue(bytes, new TypeReference<Map<String, Object>>() {});
   }
 }
