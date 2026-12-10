@@ -6,7 +6,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.configuration.security.Access;
@@ -24,9 +23,10 @@ import vn.edu.utc.rag.persistence.repository.MessageCitationsRepository;
 import vn.edu.utc.rag.persistence.repository.MessagesRepository;
 import vn.edu.utc.rag.persistence.repository.query.ChatQueryRepository;
 
-@Service()
-@Transactional()
+@Service
 public class ChatService {
+
+  private static final int RECENT_HISTORY_MESSAGES = 6;
 
   private final Access access;
 
@@ -38,12 +38,15 @@ public class ChatService {
 
   private final RateLimits limits;
 
+  private final RagQueryAnalyzer analyzer;
+
   public ChatService(
       Access access,
       PageRequestFactory pages,
       ChatPersistenceService store,
       OllamaClient ai,
       RateLimits limits,
+      RagQueryAnalyzer analyzer,
       ChatQueryRepository repository,
       EntityMapper views,
       ConversationsRepository conversationsJpa,
@@ -55,6 +58,7 @@ public class ChatService {
     this.store = store;
     this.ai = ai;
     this.limits = limits;
+    this.analyzer = analyzer;
     this.repository = repository;
     this.views = views;
     this.conversationsJpa = conversationsJpa;
@@ -63,6 +67,7 @@ public class ChatService {
     this.documentRevisionsJpa = documentRevisionsJpa;
   }
 
+  @Transactional
   public Map<String, Object> create(Map<String, Object> b, HttpServletRequest req) {
     Input.only(b, "display_title");
     UUID user = access.user(req);
@@ -131,35 +136,65 @@ public class ChatService {
     if (replay != null) return new ChatTurnResult(replay, true);
     limits.hit("chat:" + access.caller(req), 10, Duration.ofMinutes(1));
     var available = findDocumentRevisionsForSend(Map.of());
+    List<Map<String, Object>> recentMessages =
+        repository.findRecentMessagesForSend(c, RECENT_HISTORY_MESSAGES);
     List<Map<String, Object>> chunks = List.of();
     if (Long.parseLong(available.get("n").toString()) > 0) {
-      String embedding = ai.embed(question);
-      chunks = repository.findDocumentChunksForSend(Map.of("v", embedding));
+      var plan = analyzer.analyze(question, recentMessages);
+      String embedding = ai.embed(plan.embeddingQuery());
+      chunks =
+          repository.findHybridDocumentChunksForSend(
+              Map.of(
+                  "v", embedding,
+                  "lex", plan.lexicalQuery(),
+                  "code1", plan.exactCode1(),
+                  "code2", plan.exactCode2(),
+                  "campus", plan.campusHint(),
+                  "year", plan.yearHint()));
     }
-    String context =
-        chunks.stream()
-            .map(
-                m -> """
-                    Tên tài liệu: %s
-                    URL nguồn: %s
-                    Năm tuyển sinh: %s
-                    Cơ sở: %s
-                    Trích đoạn:
-                    %s
-                    """.formatted(
-                        m.get("title"),
-                        Objects.toString(m.get("official_url"), "Chưa xác định"),
-                        Objects.toString(m.get("admission_year"), "Chưa xác định"),
-                        Objects.toString(m.get("campus_code"), "Chưa xác định"),
-                        m.get("body")))
-            .collect(Collectors.joining("\n\n"));
-    String answer =
-        chunks.isEmpty()
-            ? "Hiện chưa có đủ nguồn UTC đã xác minh để trả lời câu hỏi này. Bạn vui lòng xem thông"
-                + " báo chính thức hoặc liên hệ bộ phận tuyển sinh."
-            : ai.answer(question, context);
+    String context = formatContext(chunks);
+    List<Map<String, String>> chatHistory = analyzer.formatHistoryForChat(recentMessages);
+    String answer;
+    if (chunks.isEmpty()) {
+      answer =
+          "Hiện chưa có đủ nguồn UTC đã xác minh để trả lời câu hỏi này. Bạn vui lòng xem thông"
+              + " báo chính thức hoặc liên hệ bộ phận tuyển sinh.";
+    } else if (chatHistory.isEmpty()) {
+      answer = ai.answer(question, context);
+    } else {
+      answer = ai.answer(question, context, chatHistory);
+    }
     var result = store.save(c, client, question, answer, chunks, req);
     return new ChatTurnResult(result.get("turn"), Boolean.TRUE.equals(result.get("replayed")));
+  }
+
+  private String formatContext(List<Map<String, Object>> chunks) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < chunks.size(); i++) {
+      var m = chunks.get(i);
+      if (i > 0) sb.append("\n\n");
+      String locator = Objects.toString(m.get("locator"), "").trim();
+      sb.append(
+          """
+          [Nguồn %d]
+          Tên tài liệu: %s
+          Vị trí: %s
+          URL nguồn: %s
+          Năm tuyển sinh: %s
+          Cơ sở: %s
+          Trích đoạn:
+          %s
+          """
+              .formatted(
+                  i + 1,
+                  Objects.toString(m.get("title"), "Tài liệu UTC"),
+                  locator.isEmpty() ? "Chưa xác định" : locator,
+                  Objects.toString(m.get("official_url"), "Chưa xác định"),
+                  Objects.toString(m.get("admission_year"), "Chưa xác định"),
+                  Objects.toString(m.get("campus_code"), "Chưa xác định"),
+                  Objects.toString(m.get("body"), "")));
+    }
+    return sb.toString();
   }
 
   @Transactional

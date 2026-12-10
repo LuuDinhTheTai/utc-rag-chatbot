@@ -1,7 +1,7 @@
 package vn.edu.utc.rag;
 
 import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -257,6 +257,8 @@ class BackendIntegrationTest {
         Map.of("r", Input.id(revision), "v", vector));
     when(ai.embed(anyString())).thenReturn(vector);
     when(ai.answer(anyString(), anyString())).thenReturn("Câu trả lời từ tài liệu được cung cấp.");
+    when(ai.answer(anyString(), anyString(), anyList()))
+        .thenReturn("Câu trả lời nhiều lượt từ tài liệu được cung cấp.");
   }
 
   MockHttpSession account(String... roles) {
@@ -566,6 +568,8 @@ class BackendIntegrationTest {
     assertThat(turn.path("assistant_message").path("citations").size()).isEqualTo(1);
     when(ai.answer(anyString(), anyString()))
         .thenThrow(new ApiException(504, "UPSTREAM_TIMEOUT", "Timeout."));
+    when(ai.answer(anyString(), anyString(), anyList()))
+        .thenThrow(new ApiException(504, "UPSTREAM_TIMEOUT", "Timeout."));
     post(
         "/conversations/" + c + "/messages",
         Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Năm nay?"),
@@ -573,6 +577,66 @@ class BackendIntegrationTest {
         504);
     assertThat(get("/conversations/" + c + "/messages", student, 200).path("data").size())
         .isEqualTo(2);
+  }
+
+  @Test
+  void hybridSearchMatchesExactProgramCodeLocatorAndMultiTurnFollowUp() throws Exception {
+    String doc2 =
+        id(
+            "INSERT INTO knowledge_documents(canonical_url)"
+                + " VALUES('https://tuyensinh.utc.edu.vn/hybrid-rag-test') RETURNING id");
+    String rev2 =
+        id(
+            "INSERT INTO document_revisions(document_id,campus_id,admission_year,title,official_url,"
+                + "content_hash,pipeline_key,embedding_model,status,source_verified,published_at,updated_at)"
+                + " VALUES(:d,:c,2026,'Đề án tuyển sinh 2026','https://tuyensinh.utc.edu.vn/hybrid-rag-test',"
+                + "'hash-hybrid','html-v3','embeddinggemma:300m-qat-q4_0','PUBLISHED',true,now(),now())"
+                + " RETURNING id",
+            "d",
+            Input.id(doc2),
+            "c",
+            Input.id(campus));
+    // Chunk vector is orthogonal to query vector [1,0,...] (cosine distance = 1.0),
+    // proving exact program-code lexical fusion recovers it despite weak dense similarity.
+    String orthogonalVector = "[0,1," + "0,".repeat(765) + "0]";
+    db.update(
+        "INSERT INTO document_chunks(revision_id,position,body,locator,embedding)"
+            + " VALUES(:r,0,'Ngành 7480201 Công nghệ thông tin có chỉ tiêu 180 và học phí 17-19 triệu/năm.',"
+            + "'Trang 2 · Bảng chỉ tiêu 2026',CAST(:v AS vector))",
+        Map.of("r", Input.id(rev2), "v", orthogonalVector));
+
+    String c = post("/conversations", Map.of(), student, 201).get("id").asText();
+    var turn1 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of(
+                "client_message_id",
+                UUID.randomUUID().toString(),
+                "content",
+                "Chỉ tiêu ngành 7480201 năm 2026?"),
+            student,
+            201);
+    assertThat(turn1.path("assistant_message").path("answer_status").asText())
+        .isEqualTo("ANSWERED");
+    assertThat(turn1.path("assistant_message").path("citations").get(0).path("locator").asText())
+        .isEqualTo("Trang 2 · Bảng chỉ tiêu 2026");
+
+    // Turn 2 omits the program code ("Còn học phí ngành đó thì sao?") and relies on multi-turn expansion.
+    var turn2 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of(
+                "client_message_id",
+                UUID.randomUUID().toString(),
+                "content",
+                "Còn học phí ngành đó thì sao?"),
+            student,
+            201);
+    assertThat(turn2.path("assistant_message").path("answer_status").asText())
+        .isEqualTo("ANSWERED");
+    assertThat(turn2.path("assistant_message").path("citations").get(0).path("title").asText())
+        .isEqualTo("Đề án tuyển sinh 2026");
+    verify(ai, atLeastOnce()).answer(eq("Còn học phí ngành đó thì sao?"), contains("Trang 2"), anyList());
   }
 
   @Test
