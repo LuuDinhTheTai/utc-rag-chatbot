@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { query, usePage } from './api';
 import { errorText, request } from './client';
 import type { Account } from './Account';
+import { safeUrl } from './features/shared';
+import './chat.css';
+
+const ChatAnswer = lazy(() => import('./ChatAnswer'));
 
 interface Conversation { id: string; display_title: string | null; updated_at: string }
 interface Citation { title: string; url: string; year?: number; locator?: string }
@@ -9,7 +13,31 @@ interface Message { id: string; author: 'USER' | 'ASSISTANT'; content: string; c
 interface Page<T> { data: T[]; pagination: { next_cursor: string | null; has_more: boolean } }
 interface Pending { client_message_id: string; content: string }
 function timestamp(value: string) { return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); }
-function citationUrl(value: string) { try { return ['http:', 'https:'].includes(new URL(value).protocol) ? value : undefined; } catch { return undefined; } }
+function Sources({ citations }: { citations: Citation[] }) {
+  const documents = new Map<string, { citation: Citation; locators: Set<string> }>();
+  for (const citation of citations) {
+    const key = safeUrl(citation.url) ?? citation.title;
+    const source = documents.get(key) ?? { citation, locators: new Set<string>() };
+    if (citation.locator) source.locators.add(citation.locator);
+    documents.set(key, source);
+  }
+  if (!documents.size) return null;
+
+  return <section className="citations" aria-label="Nguồn tham khảo">
+    <strong>Nguồn tham khảo</strong>
+    <ol>
+      {Array.from(documents, ([key, { citation, locators }]) => {
+        const href = safeUrl(citation.url);
+        const title = citation.title || 'Tài liệu tham khảo';
+        return <li key={key}>
+          {href ? <a href={href} target="_blank" rel="noopener noreferrer">{title} ↗</a> : <span>{title}</span>}
+          {citation.year && <span className="citation-year"> · {citation.year}</span>}
+          {Array.from(locators, locator => <p key={locator}>{locator}</p>)}
+        </li>;
+      })}
+    </ol>
+  </section>;
+}
 
 function Feedback({ conversation, message }: { conversation: string; message: string }) {
   const [helpful, setHelpful] = useState<boolean | null>(null);
@@ -48,6 +76,7 @@ export default function Chat({ account, onLogin }: { account: Account | null; on
   const operation = useRef<AbortController | null>(null);
   const locked = useRef(false);
   const end = useRef<HTMLDivElement>(null);
+  const questionInput = useRef<HTMLTextAreaElement>(null);
   useEffect(() => () => operation.current?.abort(), []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [messages.length, busy]);
   async function open(item: Conversation) {
@@ -98,28 +127,54 @@ export default function Chat({ account, onLogin }: { account: Account | null; on
     catch (error) { if (!controller.signal.aborted) setError(errorText(error)); }
     finally { locked.current = false; if (!controller.signal.aborted) setBusy(false); }
   }
-  return <div className="chat-layout"><aside className="panel chat-history"><button className="primary" disabled={busy} onClick={newChat}>＋ Cuộc trò chuyện mới</button><h2>Lịch sử tư vấn</h2>
-    {account ? <><form className="search-form" onSubmit={event => { event.preventDefault(); setSearch(searchInput.trim()); }}><input aria-label="Tìm lịch sử" placeholder="Tìm cuộc trò chuyện…" value={searchInput} onChange={event => setSearchInput(event.target.value)}/><button>Tìm</button></form>
+  return <div className="chat-layout"><aside className={account ? "panel chat-history" : "panel chat-history chat-history-guest"}><button className="primary" disabled={busy} onClick={newChat}>＋ Cuộc trò chuyện mới</button>
+    {account ? <><h2>Lịch sử tư vấn</h2><form className="search-form" onSubmit={event => { event.preventDefault(); setSearch(searchInput.trim()); }}><input aria-label="Tìm lịch sử" placeholder="Tìm cuộc trò chuyện…" value={searchInput} onChange={event => setSearchInput(event.target.value)}/><button>Tìm</button></form>
       {history.data.map(item => <button className={`history-item ${conversation?.id === item.id ? 'selected' : ''}`} disabled={busy} key={item.id} onClick={() => void open(item)}><strong>{item.display_title || 'Cuộc trò chuyện mới'}</strong><time>{timestamp(item.updated_at)}</time></button>)}
       {history.loading && <p role="status">Đang tải lịch sử…</p>}{history.error && <div role="alert" className="error">{history.error}<button className="text-button" onClick={history.reload}>Thử lại</button></div>}
       {!history.loading && !history.error && !history.data.length && <p className="history-empty">Chưa có cuộc trò chuyện phù hợp.</p>}
       {history.cursor && <button className="text-button" disabled={history.loading} onClick={history.loadMore}>Tải thêm lịch sử</button>}
-    </> : <div className="history-empty"><p>Đăng nhập để lưu và tìm lại lịch sử tư vấn.</p><button className="text-button" onClick={onLogin}>Đăng nhập / Đăng ký →</button><p>Hội thoại khách có thời hạn theo phiên và không tự chuyển vào tài khoản.</p></div>}
+    </> : <div className="history-empty"><p>Hội thoại khách chỉ lưu trong phiên hiện tại.</p><button className="text-button" onClick={onLogin}>Đăng nhập để lưu lịch sử →</button></div>}
   </aside><section className="panel chat-panel"><div className="chat-heading"><div><span className="section-kicker">TRỢ LÝ TUYỂN SINH UTC</span><h2>{conversation?.display_title || 'Bạn muốn tìm hiểu điều gì?'}</h2></div>{conversation && <button className="text-button" disabled={busy || loading} onClick={() => setDeleteConfirm(true)}>Xóa hội thoại</button>}</div>
     {deleteConfirm && <div className="delete-confirm" role="group" aria-label="Xác nhận xóa hội thoại"><span>Xóa toàn bộ tin nhắn trong hội thoại này?</span><button className="secondary" disabled={busy} onClick={remove}>Xóa</button><button className="text-button" disabled={busy} onClick={() => setDeleteConfirm(false)}>Hủy</button></div>}
-    <div className="messages" aria-busy={busy || loading}>
-      {!conversation && !messages.length && <div className="chat-welcome"><img src="/utc-logo.webp" alt="UTC"/><h3>Đồng hành cùng lựa chọn của bạn</h3><p>Đặt câu hỏi về tuyển sinh, ngành học hoặc hành trình nhập học tại UTC.</p><div className="suggestions">{suggestions.data.map(item => <button key={item.id} disabled={busy} onClick={() => setDraft(item.question_text.slice(0, 4000))}>{item.question_text} ↗</button>)}</div>{suggestions.loading && <p role="status">Đang tải gợi ý…</p>}{suggestions.error && <div className="error" role="alert">Không tải được gợi ý.<button className="text-button" onClick={suggestions.reload}>Thử lại</button></div>}{suggestions.cursor && <button className="text-button" disabled={suggestions.loading} onClick={suggestions.loadMore}>Thêm gợi ý</button>}</div>}
+    <div className="messages" aria-busy={loading}>
+      {!conversation && !messages.length && !pending && <div className="chat-welcome"><img src="/utc-logo.webp" alt="UTC"/><h3>Đồng hành cùng lựa chọn của bạn</h3><p>Đặt câu hỏi về tuyển sinh, ngành học hoặc hành trình nhập học tại UTC.</p><div className="suggestions">{suggestions.data.map(item => <button key={item.id} disabled={busy} onClick={() => { setDraft(item.question_text.slice(0, 4000)); questionInput.current?.focus(); }}>{item.question_text}</button>)}</div>{suggestions.loading && <p role="status">Đang tải gợi ý…</p>}{suggestions.error && <div className="error" role="alert">Không tải được gợi ý.<button className="text-button" onClick={suggestions.reload}>Thử lại</button></div>}{suggestions.cursor && <button className="text-button" disabled={suggestions.loading} onClick={suggestions.loadMore}>Thêm gợi ý</button>}</div>}
       {loading && <p className="loading" role="status">Đang tải hội thoại…</p>}
       {loadError && <div className="error" role="alert">{loadError}<button className="text-button" onClick={() => conversation && void open(conversation)}>Thử lại</button></div>}
-      {messages.map(message => <article key={message.id} className={`message ${message.author === 'USER' ? 'user-message' : 'assistant-message'}`}><div className="message-meta"><strong>{message.author === 'USER' ? 'Bạn' : 'Trợ lý UTC'}</strong><time dateTime={message.created_at}>{timestamp(message.created_at)}</time></div><div className="message-body">{message.content}</div>
-        {message.answer_status === 'INSUFFICIENT_EVIDENCE' && <p className="evidence-note">Chưa có đủ nguồn được xác minh cho câu hỏi này.</p>}
-        {!!message.citations?.length && <div className="citations"><strong>Nguồn tham khảo</strong>{message.citations.map((source, index) => <div key={index}>{citationUrl(source.url) ? <a href={citationUrl(source.url)} target="_blank" rel="noopener noreferrer">{index + 1}. {source.title} ↗</a> : <span>{source.title}</span>}{source.year && <span> · {source.year}</span>}{source.locator && <p>{source.locator}</p>}</div>)}</div>}
-        {message.author === 'ASSISTANT' && conversation && <Feedback conversation={conversation.id} message={message.id}/>}
-      </article>)}
-      {pending && <div className="pending-turn"><strong>{busy ? 'Đang gửi câu hỏi…' : 'Câu hỏi chưa được xác nhận'}</strong><p>{pending.content}</p>{!busy && <button className="secondary" onClick={() => void send(pending)}>Thử gửi lại</button>}</div>}
-      {busy && <p className="loading" role="status"><span className="spinner"/>Đang xử lý yêu cầu…</p>}<div ref={end}/>
+      {messages.map(message => {
+        const isUser = message.author === 'USER';
+        return <article key={message.id} className={`message ${isUser ? 'user-message' : 'assistant-message'}`}>
+          <header className="message-meta">
+            <span className="message-author">
+              {!isUser && <img src="/utc-logo.webp" alt="" width={24} height={24}/>}
+              <strong>{isUser ? 'Bạn' : 'Trợ lý UTC'}</strong>
+            </span>
+            <time dateTime={message.created_at}>{timestamp(message.created_at)}</time>
+          </header>
+          {isUser ? <div className="message-body">{message.content}</div> : <>
+            <Suspense fallback={<div className="message-body">{message.content}</div>}>
+              <ChatAnswer content={message.content}/>
+            </Suspense>
+            {message.answer_status === 'INSUFFICIENT_EVIDENCE' &&
+              <p className="evidence-note">Chưa có đủ nguồn được xác minh cho câu hỏi này.</p>}
+            <Sources citations={message.citations ?? []}/>
+            {conversation && <Feedback conversation={conversation.id} message={message.id}/>}
+          </>}
+        </article>;
+      })}
+      {pending && <article className="message user-message pending-turn">
+        <header className="message-meta">
+          <strong>Bạn</strong>
+          <span>{busy ? 'Đang xử lý' : 'Chưa nhận phản hồi'}</span>
+        </header>
+        <div className="message-body">{pending.content}</div>
+        {!busy && <button type="button" className="secondary" onClick={() => void send(pending)}>Thử gửi lại</button>}
+      </article>}
+      {busy && pending && <p className="chat-response-status" role="status">
+        <span className="spinner" aria-hidden="true"/> Trợ lý đang chuẩn bị câu trả lời…
+      </p>}
+      <div ref={end}/>
     </div>{error && <div className="error" role="alert">{error}</div>}
-    <form className="composer" onSubmit={event => { event.preventDefault(); void send(); }}><label htmlFor="chat-question">Câu hỏi của bạn</label><textarea id="chat-question" placeholder="Nhập câu hỏi về UTC…" rows={3} maxLength={4000} value={draft} disabled={busy || loading || !!pending || !!loadError} onChange={event => setDraft(event.target.value)}/><div><span>{draft.length}/4000 · Câu trả lời có thể cần thời gian xử lý.</span><button className="primary" disabled={busy || loading || !!pending || !!loadError || !draft.trim()}>Gửi câu hỏi →</button></div></form>
+    <form className="composer" onSubmit={event => { event.preventDefault(); void send(); }}><label htmlFor="chat-question">Câu hỏi của bạn</label><textarea ref={questionInput} id="chat-question" aria-describedby="chat-character-count" placeholder="Nhập câu hỏi về UTC…" rows={3} maxLength={4000} value={draft} disabled={busy || loading || !!pending || !!loadError} onChange={event => setDraft(event.target.value)}/><div><span id="chat-character-count">{draft.length.toLocaleString('vi-VN')} / 4.000 ký tự</span><button className="primary" disabled={busy || loading || !!pending || !!loadError || !draft.trim()}>Gửi câu hỏi →</button></div></form>
     <p className="chat-footnote">Đối chiếu nguồn trích dẫn và thông báo chính thức trước khi quyết định.</p>
   </section></div>;
 }
