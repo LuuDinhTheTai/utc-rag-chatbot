@@ -81,6 +81,12 @@ export default function App() {
   const go = (next: View) => { if (view === 'staff' && next !== view && !confirmLeaveStaff()) return; setView(next); setMobileOpen(false); if (next === 'programs') setProgramId(''); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const campusName = (code: string) => campuses.data.find(item => item.code === code)?.name ?? code;
   const reset = () => { setCampus(''); setYear(''); setYearInput(''); setSearch(''); setSearchInput(''); };
+  const scopeLabel = `${campus ? campusName(campus) : 'Tất cả cơ sở'} · ${year || 'Tất cả năm'}`;
+  const scopeFilters = <>
+        <form className="filters" onSubmit={event => { event.preventDefault(); setYear(yearInput); }}><div className="filter-caption"><Icon name="pin"/><strong>Phạm vi tra cứu</strong></div><label>Cơ sở<select value={campus} onChange={event => setCampus(event.target.value)} disabled={campuses.loading && !campuses.data.length}><option value="">Tất cả cơ sở</option>{campuses.data.map(item => <option key={item.id} value={item.code}>{item.name}</option>)}</select></label><label>Năm tuyển sinh<input aria-label="Năm tuyển sinh" type="number" min="1900" max="9999" step="1" placeholder="Tất cả năm" value={yearInput} onChange={event => setYearInput(event.target.value)}/></label><button className="primary" type="submit">Áp dụng</button><button className="text-button" type="button" onClick={reset}>Đặt lại</button></form>
+        {campuses.error && <div className="error" role="alert">Không tải được danh sách cơ sở. <button className="text-button" onClick={campuses.reload}>Thử lại</button></div>}
+        {campuses.cursor && <button className="text-button" onClick={campuses.loadMore} disabled={campuses.loading}>Tải thêm cơ sở</button>}
+  </>;
   const titles: Record<View, [string, string]> = {
     staff: ['Quản lý thông tin UTC', 'Biên tập, duyệt nội dung và vận hành theo phạm vi được phân quyền.'],
     personality: ['Hiểu bản thân, chọn hướng đi', 'Khám phá sở thích và tham khảo những ngành học phù hợp với bạn.'],
@@ -90,7 +96,7 @@ export default function App() {
     chat: ['Trợ lý tuyển sinh AI', 'Hỏi đáp về UTC với thông tin tham khảo và nguồn trích dẫn.'],
     account: ['Tài khoản của bạn', 'Quản lý phiên đăng nhập và lưu lịch sử tư vấn cá nhân.'],
     overview: ['Cùng bạn vững bước vào UTC', 'Khám phá ngành học, tìm hiểu tuyển sinh và chuẩn bị cho hành trình đại học.'],
-    admissions: ['Thông tin tuyển sinh', 'Các đợt tuyển sinh đã công bố theo cơ sở và năm tuyển sinh.'],
+    admissions: ['Thông tin tuyển sinh', 'Tra cứu đợt tuyển sinh và điểm chuẩn theo cơ sở, năm tuyển sinh.'],
     programs: ['Tìm ngành học của bạn', 'Tra cứu ngành đào tạo và nguồn thông tin được công bố.'],
     schedule: ['Lịch tuyển sinh', 'Theo dõi các mốc thời gian tuyển sinh và nhập học.'],
   };
@@ -114,14 +120,15 @@ export default function App() {
         <div hidden={view !== 'chat'}>{session.ready ? <Chat key={session.version} account={session.account} onLogin={() => go('account')}/> : view === 'chat' && !session.error && <p role="status" className="loading">Đang khởi tạo phiên…</p>}</div>
         <div hidden={view !== 'personality'}>{session.ready && <Personality key={session.version} account={session.account} onProgram={id => { reset(); go('programs'); setProgramId(id); }}/>}</div>
         {view === 'staff' && (session.ready && canStaff && session.account ? <Staff key={session.version} account={session.account}/> : <div className="panel"><p>Đăng nhập bằng tài khoản được cấp quyền để mở không gian cán bộ.</p><button className="text-button" onClick={() => go('account')}>Đến tài khoản</button></div>)}
-        {view !== 'chat' && view !== 'account' && view !== 'personality' && view !== 'staff' && <>
-        <form className="filters" onSubmit={event => { event.preventDefault(); setYear(yearInput); }}><div className="filter-caption"><Icon name="pin"/><strong>Phạm vi tra cứu</strong></div><label>Cơ sở<select value={campus} onChange={event => setCampus(event.target.value)} disabled={campuses.loading && !campuses.data.length}><option value="">Tất cả cơ sở</option>{campuses.data.map(item => <option key={item.id} value={item.code}>{item.name}</option>)}</select></label><label>Năm tuyển sinh<input aria-label="Năm tuyển sinh" type="number" min="1900" max="9999" step="1" placeholder="Tất cả năm" value={yearInput} onChange={event => setYearInput(event.target.value)}/></label><button className="primary" type="submit">Áp dụng</button><button className="text-button" type="button" onClick={reset}>Đặt lại</button></form>
-        {campuses.error && <div className="error" role="alert">Không tải được danh sách cơ sở. <button className="text-button" onClick={campuses.reload}>Thử lại</button></div>}
-        {campuses.cursor && <button className="text-button" onClick={campuses.loadMore} disabled={campuses.loading}>Tải thêm cơ sở</button>}
+        {view === 'admissions' && session.ready && <Admissions key={session.version}
+          scope={scope} scopeLabel={scopeLabel} filters={scopeFilters}/>}
+        {view === 'admissions' && !session.ready && !session.error &&
+          <p role="status" className="loading">Đang khởi tạo phiên…</p>}
+        {view !== 'chat' && view !== 'account' && view !== 'personality' && view !== 'staff' && view !== 'admissions' && <>
+        {scopeFilters}
         <div className="scope-label">Đang xem: <strong>{campus ? campusName(campus) : 'Tất cả cơ sở'}</strong><span>·</span><strong>{year || 'Tất cả năm'}</strong></div>
         {session.ready && <div key={`${campus}:${year}:${session.version}`}>
           {view === 'programs' && <Programs key={programId} scope={scope} initialId={programId}/>}
-          {view === 'admissions' && <Admissions scope={scope}/>}
           {view === 'scoring' && <Scoring scope={scope}/>}
           {view === 'guides' && <Guides scope={scope}/>}
           {view === 'finances' && <Finances scope={scope}/>}

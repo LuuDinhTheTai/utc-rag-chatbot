@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { query, usePage } from '../api';
+import WorkspaceTabs from './WorkspaceTabs';
 import { Events, Fields, FilterForm, Listing, ListStatus, Resource, SourceNote, Table, safeUrl, value, type Row, type Scope } from './shared';
 
 export function Programs({ scope, initialId = '' }: { scope: Scope; initialId?: string }) {
@@ -23,23 +24,84 @@ function Curriculum({ id }: { id: string }) {
   </section>;
 }
 
-export function Admissions({ scope }: { scope: Scope }) {
+const admissionTabs = [
+  { id: 'cycles', label: 'Đợt tuyển sinh' },
+  { id: 'cutoffs', label: 'Điểm chuẩn' },
+] as const;
+
+export function Admissions({ scope, scopeLabel, filters }: {
+  scope: Scope;
+  scopeLabel: string;
+  filters: ReactNode;
+}) {
+  const [tab, setTab] = useState<'cycles' | 'cutoffs'>('cycles');
+
+  return <div className="admissions-workspace">
+    <div className="scope-banner"><strong>Đang xem</strong><span>{scopeLabel}</span></div>
+    <WorkspaceTabs label="Nội dung tuyển sinh" items={admissionTabs} active={tab} onSelect={setTab}/>
+    {filters}
+    <div className="admissions-content" key={`${scope.campus_code}:${scope.year}`}>
+      {tab === 'cycles' ? <AdmissionCycles scope={scope}/> : <AdmissionCutoffs scope={scope}/>}
+    </div>
+  </div>;
+}
+
+function AdmissionCycles({ scope }: { scope: Scope }) {
   const [selected, select] = useState('');
-  const [cutoffFilters, setCutoffFilters] = useState<Record<string, string>>({});
-  return <section className="panel feature-panel"><div className="panel-heading"><h2>Thông tin tuyển sinh</h2>{selected && <button className="secondary" onClick={() => select('')}>← Các đợt tuyển sinh</button>}</div>
-    {selected ? <CycleDetail key={selected} id={selected}/> : <Listing title="Các đợt đã công bố" path={`/admission-cycles?${query(scope)}`}>{row => <div className="row-between"><div><h3>Đợt {value(row.round_code)} · {value(row.admission_year)}</h3><p>Cơ sở {value(row.campus_code)}</p><SourceNote source={row.source}/></div><button className="secondary" onClick={() => select(row.id)}>Xem chi tiết</button></div>}</Listing>}
-    <section className="detail-box"><h2>Tra cứu điểm chuẩn</h2><p>Chọn cơ sở và năm ở bộ lọc phía trên. Điểm chuẩn các năm chỉ có giá trị tham khảo.</p><FilterForm fields={[["program_code", "Mã ngành"], ["method_code", "Mã phương thức"], ["round_code", "Mã đợt"], ["combination_code", "Tổ hợp"], ["scale_code", "Thang điểm"]]} onApply={setCutoffFilters}/><Table title="Điểm chuẩn đã công bố" path={`/admission-cutoffs?${query({ ...scope, ...cutoffFilters })}`} columns={[["year", "Năm"], ["campus_code", "Cơ sở"], ["program_code", "Mã ngành"], ["method_code", "Phương thức"], ["round_code", "Đợt"], ["combination_code", "Tổ hợp"], ["score", "Điểm chuẩn"], ["scale_code", "Thang điểm"]]}/></section>
+
+  return <section className="panel feature-panel">
+    <div className="panel-heading">
+      <h2>{selected ? 'Chi tiết đợt tuyển sinh' : 'Đợt tuyển sinh đã công bố'}</h2>
+      {selected && <button type="button" className="secondary" onClick={() => select('')}>← Các đợt tuyển sinh</button>}
+    </div>
+    {selected ? <CycleDetail key={selected} id={selected}/> : <Listing path={`/admission-cycles?${query(scope)}`}>{row => <div className="row-between"><div><h3>Đợt {value(row.round_code)} · {value(row.admission_year)}</h3><p>Cơ sở {value(row.campus_code)}</p><SourceNote source={row.source}/></div><button className="secondary" onClick={() => select(row.id)}>Xem chi tiết</button></div>}</Listing>}
   </section>;
 }
+
+function AdmissionCutoffs({ scope }: { scope: Scope }) {
+  const [cutoffFilters, setCutoffFilters] = useState<Record<string, string>>({});
+
+  return <section className="panel feature-panel">
+    <div className="panel-heading"><h2>Tra cứu điểm chuẩn</h2></div>
+    <p>Điểm chuẩn các năm chỉ có giá trị tham khảo.</p>
+    <FilterForm fields={[["program_code", "Mã ngành"], ["method_code", "Mã phương thức"], ["round_code", "Mã đợt"], ["combination_code", "Tổ hợp"], ["scale_code", "Thang điểm"]]} onApply={setCutoffFilters}/>
+    <Table title="Điểm chuẩn đã công bố" path={`/admission-cutoffs?${query({ ...scope, ...cutoffFilters })}`} columns={[["year", "Năm"], ["campus_code", "Cơ sở"], ["program_code", "Mã ngành"], ["method_code", "Phương thức"], ["round_code", "Đợt"], ["combination_code", "Tổ hợp"], ["score", "Điểm chuẩn"], ["scale_code", "Thang điểm"]]}/>
+  </section>;
+}
+
+const cycleTabs = [
+  { id: 'methods', label: 'Phương thức' },
+  { id: 'options', label: 'Ngành và chỉ tiêu' },
+  { id: 'guides', label: 'Hướng dẫn hồ sơ' },
+  { id: 'schedule', label: 'Lịch tuyển sinh' },
+] as const;
+
 function CycleDetail({ id }: { id: string }) {
+  const [tab, setTab] = useState<'methods' | 'options' | 'guides' | 'schedule'>('methods');
+
+  return <>
+    <Resource<Row> path={`/admission-cycles/${id}`}>{row => <>
+      <div className="scope-banner">
+        <strong>Đợt {value(row.round_code)} · {value(row.admission_year)}</strong>
+        <span>Cơ sở {value(row.campus_code)}</span>
+      </div>
+      <SourceNote source={row.source}/>
+    </>}</Resource>
+    <WorkspaceTabs label="Chi tiết đợt tuyển sinh" items={cycleTabs} active={tab} onSelect={setTab}/>
+    {tab === 'methods' && <Listing title="Phương thức và điều kiện xét tuyển" path={`/admission-cycles/${id}/methods?limit=20`}>{row => <><h3>{value(row.code)} · {value(row.name)}</h3><p className="prose">{value(row.eligibility_text)}</p><SourceNote source={row.source}/></>}</Listing>}
+    {tab === 'options' && <AdmissionOptions id={id}/>}
+    {tab === 'guides' && <Listing title="Hướng dẫn hồ sơ của đợt" path={`/guides?${query({ cycle_id: id })}`}>{row => <details><summary>{value(row.title)}</summary><GuideDetail id={row.id}/></details>}</Listing>}
+    {tab === 'schedule' && <Events filters={{ cycle_id: id }}/>}
+  </>;
+}
+
+function AdmissionOptions({ id }: { id: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [option, setOption] = useState('');
-  return <><Resource<Row> path={`/admission-cycles/${id}`}>{row => <><h2>Đợt {value(row.round_code)} · {value(row.admission_year)}</h2><p>Cơ sở {value(row.campus_code)}</p><SourceNote source={row.source}/></>}</Resource>
-    <Listing title="Phương thức và điều kiện xét tuyển" path={`/admission-cycles/${id}/methods?limit=20`}>{row => <><h3>{value(row.code)} · {value(row.name)}</h3><p className="prose">{value(row.eligibility_text)}</p><SourceNote source={row.source}/></>}</Listing>
+
+  return <>
     <FilterForm fields={[["q", "Tìm ngành mở tuyển"], ["method_code", "Mã phương thức"]]} onApply={next => { setFilters(next); setOption(''); }}/>
-    <Listing title="Ngành mở tuyển và chỉ tiêu" path={`/admission-cycles/${id}/options?${query(filters)}`}>{row => <><h3>{value(row.program_code)} · {value(row.program_name)}</h3><Fields row={row} fields={[["method_code", "Phương thức"], ["total_quota", "Tổng chỉ tiêu ngành"], ["method_quota", "Chỉ tiêu phương thức"], ["additional_conditions", "Điều kiện bổ sung"]]}/><SourceNote source={row.source}/><button className="text-button" onClick={() => setOption(row.id)}>Xem tổ hợp môn →</button>{option === row.id && <Combinations key={option} id={option}/>}</>}</Listing>
-    <Listing title="Hướng dẫn hồ sơ của đợt" path={`/guides?${query({ cycle_id: id })}`}>{row => <details><summary>{value(row.title)}</summary><GuideDetail id={row.id}/></details>}</Listing>
-    <Events filters={{ cycle_id: id }}/>
+    <Listing title="Ngành mở tuyển và chỉ tiêu" path={`/admission-cycles/${id}/options?${query(filters)}`}>{row => <><h3>{value(row.program_code)} · {value(row.program_name)}</h3><Fields row={row} fields={[["method_code", "Phương thức"], ["total_quota", "Tổng chỉ tiêu ngành"], ["method_quota", "Chỉ tiêu phương thức"], ["additional_conditions", "Điều kiện bổ sung"]]}/><SourceNote source={row.source}/><button className="text-button" aria-expanded={option === row.id} onClick={() => setOption(option === row.id ? "" : row.id)}>Xem tổ hợp môn →</button>{option === row.id && <Combinations key={option} id={option}/>}</>}</Listing>
   </>;
 }
 export function Combinations({ id }: { id: string }) {
