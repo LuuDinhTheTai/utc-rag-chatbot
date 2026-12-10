@@ -110,9 +110,9 @@ Cần kiểm tra end-to-end khi backend hoạt động: dữ liệu rỗng và n
 
 | Vai trò | Chức năng |
 | --- | --- |
-| `EDITOR` | Tạo mục và tạo/sửa bản nháp; tải PDF. Có thể tạo ngành trong danh mục chung. |
-| `LECTURER` | Đọc bản nháp, kiểm tra nguồn, duyệt/xuất bản, gỡ bản công khai và thu hồi nguồn. |
-| `ADMIN` toàn trường | Tìm tài khoản, khóa/mở khóa, xem/cấp/thu hồi vai trò và phạm vi. Không tự có quyền biên tập/duyệt. |
+| `EDITOR` | Kế thừa quyền Giảng viên. Có thêm quyền tạo mục, sửa bản nháp, tải PDF và tạo ngành. |
+| `LECTURER` | Kế thừa quyền Sinh viên. Có thêm quyền đọc bản nháp, kiểm tra nguồn, duyệt, xuất bản và thu hồi nguồn. |
+| `ADMIN` toàn trường | Kế thừa quyền Editor. Có thêm quyền quản lý tài khoản, cấp vai trò và vận hành đồng bộ. |
 
 Backend vẫn là nơi thực thi quyền. Khi phiên hết hạn hoặc quyền bị thu hồi, request bị từ chối và giao diện riêng tư được gỡ. Với thay đổi quyền/trạng thái của chính tài khoản đang dùng, frontend chủ động kết thúc phần hiển thị phiên cũ sau khi API thành công.
 

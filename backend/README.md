@@ -155,8 +155,8 @@ một tài khoản rồi chạy script bootstrap bằng tài khoản PostgreSQL 
 Get-Content -Raw database/scripts/bootstrap-admin.sql | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -v email="$1" -U "$POSTGRES_USER" -d "$POSTGRES_DB"' sh 'your-email@example.com'
 ```
 
-Đăng nhập lại sau bootstrap. ADMIN không tự có quyền biên tập/duyệt; cấp riêng
-EDITOR, LECTURER khi cần. ADMIN quản lý tài khoản và vận hành đồng bộ.
+Đăng nhập lại sau bootstrap. ADMIN kế thừa quyền của EDITOR, EDITOR kế thừa quyền
+của LECTURER, và LECTURER kế thừa quyền của STUDENT.
 Khóa tài khoản hoặc sửa quyền tăng auth_epoch và ghi audit trong cùng transaction.
 Không thể loại ADMIN toàn trường hoạt động cuối cùng.
 

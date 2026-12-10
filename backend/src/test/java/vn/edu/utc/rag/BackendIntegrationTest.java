@@ -209,7 +209,7 @@ class BackendIntegrationTest {
   @BeforeEach
   void fixtures() {
     assertThat(System.getenv("SPRING_DATASOURCE_URL")).contains("backend_test_");
-    staff = account("ADMIN", "EDITOR", "LECTURER");
+    staff = account("ADMIN");
     student = account("STUDENT");
     campus = id("INSERT INTO campuses(code,name) VALUES('TEST_HN','Hà Nội') RETURNING id");
     otherCampus =
@@ -714,21 +714,30 @@ class BackendIntegrationTest {
   }
 
   @Test
-  void globalGrantsAndRoleSeparation() throws Exception {
+  void rolesInheritPermissionsTransitively() throws Exception {
     var editor = account("EDITOR");
     var lecturer = account("LECTURER");
-    var grants = get("/me", editor, 200).path("permissions");
-    assertThat(grants.size()).isEqualTo(6);
-    assertThat(grants.get(0).has("campus_code")).isFalse();
+    db.update("INSERT INTO permissions(code) VALUES ('TEST_STUDENT_ACCESS')", Map.of());
+    db.update(
+        "INSERT INTO role_permissions VALUES ('STUDENT','TEST_STUDENT_ACCESS')", Map.of());
+
+    String studentAccess = "TEST_STUDENT_ACCESS";
+    assertThat(get("/me", lecturer, 200).path("permissions").toString())
+        .contains(studentAccess, "EDITORIAL_REVIEW")
+        .doesNotContain("EDITORIAL_WRITE", "ACCOUNT_MANAGE");
+    assertThat(get("/me", editor, 200).path("permissions").toString())
+        .contains(studentAccess, "EDITORIAL_REVIEW", "EDITORIAL_WRITE")
+        .doesNotContain("ACCOUNT_MANAGE");
+    assertThat(get("/me", staff, 200).path("permissions").toString())
+        .contains(studentAccess, "EDITORIAL_REVIEW", "EDITORIAL_WRITE", "ACCOUNT_MANAGE");
+    assertThat(get("/me", student, 200).path("permissions").toString())
+        .contains(studentAccess)
+        .doesNotContain("EDITORIAL_REVIEW");
+
     String cycle = createCycle();
     get("/editorial/admission-cycles/" + cycle, editor, 200);
     get("/editorial/admission-cycles/" + cycle, lecturer, 200);
-    put(
-        "/editorial/admission-cycles/" + cycle + "/publication",
-        Map.of("version_id", revision),
-        editor,
-        "\"publication-0\"",
-        403);
+    get("/admin/accounts", editor, 403);
     Map<String, Object> other =
         Map.of("campus_code", "TEST_HCM", "year", 2026, "round_code", "TEST_OTHER");
     post("/editorial/admission-cycles", other, lecturer, 403);

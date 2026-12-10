@@ -17,6 +17,8 @@ Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md
 - `init/014-rbac.sql` và `init/015-global-rbac.sql`: tạo danh mục vai trò, quyền và chuyển lượt gán sang phạm vi toàn hệ thống.
 - `init/016-score-conversion-2026.sql`: lưu các mốc nội suy điểm học bạ, TSA, HSA và ĐGNL ĐHQG TP.HCM theo [thông báo UTC năm 2026](https://tuyensinh.utc.edu.vn/?q=node/27453). Dịch vụ `database-seed` chạy lại migration này an toàn sau seed 013.
 
+- `init/017-role-permission-inheritance.sql`: tạo view quyền hiệu lực theo thứ tự ADMIN → EDITOR → LECTURER → STUDENT.
+
 ## Volume mới
 
 ```powershell

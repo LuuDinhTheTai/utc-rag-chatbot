@@ -21,7 +21,7 @@ public interface RoleAssignmentsRepository extends JpaRepository<RoleAssignments
       value = """
           SELECT DISTINCT p.permission_code
           FROM role_assignments a
-          JOIN role_permissions p ON p.role_code = a.role_code
+          JOIN effective_role_permissions p ON p.role_code = a.role_code
           WHERE a.user_id = :userId
           ORDER BY p.permission_code
           """,

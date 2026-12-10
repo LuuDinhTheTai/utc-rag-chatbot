@@ -3,7 +3,7 @@
   "info": {
     "title": "UTC RAG Chatbot API",
     "version": "1.0.0",
-    "description": "Implementation contract inferred from the supplied feature and REST API tabs, with user authorization. This is not the missing original YAML. All 112 operations on 84 paths are implemented; formula and personality configuration are explicit local conventions documented in backend/README.md."
+    "description": "Implementation contract inferred from the supplied feature and REST API tabs, with user authorization. This is not the missing original YAML. All 112 operations on 84 paths are implemented; formula and personality configuration are explicit local conventions documented in backend/README.md. ADMIN inherits EDITOR, EDITOR inherits LECTURER, and LECTURER inherits STUDENT."
   },
   "servers": [
     {

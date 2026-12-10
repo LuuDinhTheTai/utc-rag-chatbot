@@ -36,9 +36,9 @@ Hợp đồng cho sáu nhóm chức năng, dựa trên ERD v2 và kiến trúc D
 |---|---|
 | `GUEST` | Xem dữ liệu công khai, gửi chat và phản hồi, làm trắc nghiệm tạm, quy đổi điểm. |
 | `STUDENT` | Có quyền công khai và quản lý lịch sử, kết quả trắc nghiệm của chính tài khoản. |
-| `EDITOR` | Tạo và sửa bản nháp, nộp tài liệu và quản lý danh mục ngành. |
-| `LECTURER` | Đọc bản nháp, xác minh, xuất bản và thu hồi. |
-| `ADMIN` | Quản lý tài khoản, cấp vai trò và vận hành đồng bộ. Cấp thêm vai trò biên tập hoặc duyệt riêng khi cần. |
+| `EDITOR` | Kế thừa quyền Giảng viên. Có thêm quyền tạo và sửa bản nháp, nộp tài liệu và quản lý danh mục ngành. |
+| `LECTURER` | Kế thừa quyền Sinh viên. Có thêm quyền đọc bản nháp, xác minh, xuất bản và thu hồi. |
+| `ADMIN` | Kế thừa quyền Editor. Có thêm quyền quản lý tài khoản, cấp vai trò và vận hành đồng bộ. |
 
 ### Cơ chế phiên và CSRF
 
@@ -522,7 +522,7 @@ HTTP `422` · `application/problem+json`
 - Hội thoại của tài khoản khác trả `404`.
 - Phiên khách hết hạn trả `401` sau khi cookie mất hiệu lực.
 - Yêu cầu ghi với CSRF sai trả `403`.
-- `EDITOR` thiếu quyền duyệt nhận `403`.
+- `LECTURER` có quyền duyệt. Yêu cầu tạo bản nháp của vai trò này nhận `403`.
 - Quyền biên tập và duyệt áp dụng cho dữ liệu của mọi cơ sở.
 - Phiên cũ mất hiệu lực sau khi thu hồi quyền hoặc khóa tài khoản.
 - Thu hồi nguồn làm mất khả dụng dữ liệu phụ thuộc ở cả API công khai, RAG và quy đổi điểm.
