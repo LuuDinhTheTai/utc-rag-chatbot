@@ -258,3 +258,23 @@ class TestURLDiscovery:
         discovery.discover_links(html, 'https://utc.edu.vn/index', current_depth=0)
         
         assert discovery.get_discovered_count() == 2
+
+    def test_matches_drupal_query_routes_in_allowed_and_excluded_patterns(self):
+        """Query-based Drupal URLs like /?q=node/21694 are matched properly."""
+        html = '''
+        <html><body>
+            <a href="https://tuyensinh.utc.edu.vn/?q=node/21694">Đề án 2026</a>
+            <a href="https://tuyensinh.utc.edu.vn/?q=user/login">Đăng nhập</a>
+            <a href="https://tuyensinh.utc.edu.vn/other">Other</a>
+        </body></html>
+        '''
+        discovery = URLDiscovery(
+            base_url='https://tuyensinh.utc.edu.vn',
+            allowed_domains=['tuyensinh.utc.edu.vn'],
+            allowed_path_patterns=[r'\?q=node/\d+'],
+            excluded_path_patterns=[r'user/login'],
+        )
+        urls = discovery.discover_links(html, 'https://tuyensinh.utc.edu.vn/', current_depth=0)
+        assert urls == ['https://tuyensinh.utc.edu.vn/?q=node%2F21694'] or urls == ['https://tuyensinh.utc.edu.vn/?q=node/21694']
+        assert len(urls) == 1
+        assert '21694' in urls[0]

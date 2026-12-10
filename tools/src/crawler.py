@@ -16,6 +16,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import unquote
 
 from .config import CrawlerConfig
 from .database import Database
@@ -436,7 +437,8 @@ class CrawlEngine:
                         discovered_set.add(url)
                         discovered_urls.append(url)
 
-                    if depth < max_depth and content_type in ("text/html", "application/xhtml+xml"):
+                    mime = (content_type or "").split(";", 1)[0].strip().lower()
+                    if depth < max_depth and mime in ("text/html", "application/xhtml+xml"):
                         html_text = content.decode("utf-8", errors="replace")
                         new_links = url_discoverer.discover_links(
                             html_text, current_url=url, current_depth=depth
@@ -458,14 +460,15 @@ class CrawlEngine:
 
     def _prioritize_urls(self, urls: List[str]) -> List[str]:
         high_priority = (
-            "nganh-tuyen-sinh", "thong-tin-tuyen-sinh", "chuong-trinh",
-            "dao-tao", "chi-tieu", "phuong-thuc", "to-hop-mon", "diem-chuan",
+            "nganh-tuyen-sinh", "thong-tin-tuyen-sinh", "tuyen-sinh", "de-an",
+            "chuong-trinh", "dao-tao", "chi-tieu", "phuong-thuc", "to-hop-mon",
+            "diem-chuan", "quy-doi", "hoc-phi", "hoc-bong", "nhap-hoc",
         )
-        medium_priority = ("thong-tin-nganh", "hoi-dap", "quy-che")
+        medium_priority = ("thong-tin-nganh", "hoi-dap", "quy-che", "q=node/")
         low_priority = ("tin-tuc", "hoat-dong", "lien-he", "gioi-thieu", "thu-vien-anh")
 
         def score(u: str) -> int:
-            low = u.lower()
+            low = unquote(u).lower()
             if any(k in low for k in high_priority):
                 return 3
             if any(k in low for k in medium_priority):

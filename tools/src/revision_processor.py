@@ -43,9 +43,9 @@ from .job_manager import JobManager
 logger = logging.getLogger(__name__)
 
 # Pipeline keys — bump version whenever extraction/chunking semantics change
-PIPELINE_HTML = "html-v2"
-PIPELINE_PDF = "pdf-v3"
-PIPELINE_DOCX = "docx-v2"
+PIPELINE_HTML = "html-v3"
+PIPELINE_PDF = "pdf-v4"
+PIPELINE_DOCX = "docx-v3"
 
 _CONTENT_TYPE_TO_PIPELINE = {
     "text/html": PIPELINE_HTML,
@@ -175,6 +175,7 @@ class RevisionProcessor:
                     "revision_id": revision_id,
                     "position": chunk["position"],
                     "body": chunk["body"],
+                    "locator": chunk.get("locator"),
                     "embedding": embedding,
                 }
                 for chunk, embedding in zip(chunks, embeddings)
@@ -498,8 +499,8 @@ class RevisionProcessor:
 
                 cur.executemany(
                     """
-                    INSERT INTO document_chunks (revision_id, position, body, embedding)
-                    VALUES (%(revision_id)s, %(position)s, %(body)s, %(embedding)s)
+                    INSERT INTO document_chunks (revision_id, position, body, locator, embedding)
+                    VALUES (%(revision_id)s, %(position)s, %(body)s, %(locator)s, %(embedding)s)
                     """,
                     embedded_chunks,
                 )

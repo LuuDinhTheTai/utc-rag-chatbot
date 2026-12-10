@@ -23,6 +23,9 @@ logger = logging.getLogger(__name__)
 # Split AFTER sentence-ending punctuation followed by whitespace (keeps punctuation!)
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?。！？])\s+")
 _HEADING_LINE_RE = re.compile(r"^(#{1,6}\s+.+|\[Page\s+\d+\])$")
+_PAGE_MARKER_RE = re.compile(r"^\[Page\s+(\d+)\]$")
+_MD_HEADING_RE = re.compile(r"^#{1,6}\s+(.+)$")
+_MAX_LOCATOR_CHARS = 240
 
 
 class Chunker:
@@ -53,8 +56,22 @@ class Chunker:
         self.overlap_size = overlap_size
         self.max_input_chars = max_input_chars
 
+    @staticmethod
+    def _format_locator(page_label: Optional[str], section_label: Optional[str]) -> Optional[str]:
+        parts: List[str] = []
+        if page_label:
+            parts.append(page_label)
+        if section_label:
+            parts.append(f"Mục: {section_label}" if not page_label else section_label)
+        if not parts:
+            return None
+        combined = " · ".join(parts).strip()
+        if len(combined) > _MAX_LOCATOR_CHARS:
+            return combined[: _MAX_LOCATOR_CHARS - 1].rstrip() + "…"
+        return combined
+
     def chunk_text(self, text: str) -> List[Dict[str, Any]]:
-        """Split ``text`` into ordered chunk dicts (``position``, ``body``, ``char_count``)."""
+        """Split ``text`` into ordered chunk dicts (``position``, ``body``, ``char_count``, ``locator``)."""
         if not text or not text.strip():
             return []
 
@@ -64,28 +81,35 @@ class Chunker:
             )
 
         blocks = self._split_into_blocks(text)
-        raw_chunks: List[str] = []
+        raw_chunks: List[tuple[str, Optional[str]]] = []
         current_heading: Optional[str] = None
+        current_page: Optional[str] = None
+        current_section: Optional[str] = None
+        current_locator: Optional[str] = None
         current_parts: List[str] = []
         current_len = 0
 
         def flush() -> None:
-            nonlocal current_parts, current_len
+            nonlocal current_parts, current_len, current_locator
             if not current_parts:
                 return
             body = "\n".join(current_parts).strip()
             if body:
-                raw_chunks.append(body)
+                raw_chunks.append((body, current_locator))
             current_parts = []
             current_len = 0
+            current_locator = self._format_locator(current_page, current_section)
 
-        def start_with_context() -> None:
-            nonlocal current_parts, current_len
+        def start_with_context(table_header: Optional[str] = None) -> None:
+            nonlocal current_parts, current_len, current_locator
+            current_locator = self._format_locator(current_page, current_section)
             prefix_parts: List[str] = []
             if current_heading:
                 prefix_parts.append(current_heading)
-            if self.overlap_size > 0 and raw_chunks:
-                tail = self._extract_overlap(raw_chunks[-1], self.overlap_size)
+            if table_header:
+                prefix_parts.append(table_header)
+            elif self.overlap_size > 0 and raw_chunks:
+                tail = self._extract_overlap(raw_chunks[-1][0], self.overlap_size)
                 if tail and (not current_heading or tail != current_heading):
                     prefix_parts.append(tail)
             prefix = "\n".join(prefix_parts).strip()
@@ -99,19 +123,32 @@ class Chunker:
                 # Flush previous section if it meets minimum size
                 if current_parts and current_len >= self.min_chunk_size:
                     flush()
+                page_match = _PAGE_MARKER_RE.match(content)
+                if page_match:
+                    current_page = f"Trang {page_match.group(1)}"
+                else:
+                    md_match = _MD_HEADING_RE.match(content)
+                    if md_match:
+                        current_section = md_match.group(1).strip()
                 current_heading = content
+                next_locator = self._format_locator(current_page, current_section)
                 if not current_parts:
                     current_parts = [content]
                     current_len = len(content)
+                    current_locator = next_locator
                 elif current_len + 1 + len(content) <= self.max_chunk_size:
                     current_parts.append(content)
                     current_len += 1 + len(content)
+                    if current_locator is None or all(_HEADING_LINE_RE.match(p) for p in current_parts):
+                        current_locator = next_locator
                 else:
                     flush()
                     current_parts = [content]
                     current_len = len(content)
+                    current_locator = next_locator
                 continue
 
+            table_header: Optional[str] = None
             if block_type == "table":
                 # Keep whole table intact if it fits within max_chunk_size
                 if len(content) <= self.max_chunk_size:
@@ -120,24 +157,44 @@ class Chunker:
                         if current_heading and len(current_heading) + 1 + len(content) <= self.max_chunk_size:
                             current_parts = [current_heading]
                             current_len = len(current_heading)
+                            current_locator = self._format_locator(current_page, current_section)
+                    if not current_parts:
+                        current_locator = self._format_locator(current_page, current_section)
                     current_parts.append(content)
                     current_len += (1 if len(current_parts) > 1 else 0) + len(content)
                     if current_len >= self.target_chunk_size:
                         flush()
                     continue
-                # Oversized table: split row-by-row preserving header row if possible
-                units = [line for line in content.splitlines() if line.strip()]
+                # Oversized table: split row-by-row preserving header row on continuation chunks
+                table_rows = [line for line in content.splitlines() if line.strip()]
+                if len(table_rows) >= 2 and len(table_rows[0]) <= self.max_chunk_size // 2:
+                    table_header = table_rows[0]
+                    if current_parts and current_len >= self.min_chunk_size:
+                        flush()
+                    if not current_parts:
+                        start_with_context(table_header=table_header)
+                    else:
+                        if current_len + 1 + len(table_header) <= self.max_chunk_size:
+                            current_parts.append(table_header)
+                            current_len += 1 + len(table_header)
+                        else:
+                            flush()
+                            start_with_context(table_header=table_header)
+                    units = table_rows[1:]
+                else:
+                    units = table_rows
             else:
                 units = self._split_sentences(content)
 
+            active_locator = self._format_locator(current_page, current_section)
             for unit in units:
                 if len(unit) > self.max_chunk_size:
                     flush()
                     for piece in self._split_long_unit(unit):
                         if current_heading and len(current_heading) + 1 + len(piece) <= self.max_chunk_size:
-                            raw_chunks.append(f"{current_heading}\n{piece}")
+                            raw_chunks.append((f"{current_heading}\n{piece}", active_locator))
                         else:
-                            raw_chunks.append(piece)
+                            raw_chunks.append((piece, active_locator))
                     continue
 
                 sep = 1 if current_parts else 0
@@ -150,11 +207,15 @@ class Chunker:
 
                 if would_exceed_max or would_exceed_target:
                     flush()
-                    start_with_context()
+                    start_with_context(table_header=table_header)
                     # Ensure context + unit still obeys hard max_chunk_size
                     if current_parts and (current_len + 1 + len(unit) > self.max_chunk_size):
-                        current_parts = []
-                        current_len = 0
+                        if table_header and len(table_header) + 1 + len(unit) <= self.max_chunk_size:
+                            current_parts = [table_header]
+                            current_len = len(table_header)
+                        else:
+                            current_parts = []
+                            current_len = 0
 
                 if current_parts:
                     current_parts.append(unit)
@@ -162,11 +223,12 @@ class Chunker:
                 else:
                     current_parts = [unit]
                     current_len = len(unit)
+                    current_locator = active_locator
 
         flush()
 
         chunk_objects: List[Dict[str, Any]] = []
-        for body in raw_chunks:
+        for body, locator in raw_chunks:
             cleaned = body.strip()
             if not cleaned:
                 continue
@@ -179,12 +241,14 @@ class Chunker:
                             "position": len(chunk_objects),
                             "body": s,
                             "char_count": len(s),
+                            "locator": locator,
                         })
             else:
                 chunk_objects.append({
                     "position": len(chunk_objects),
                     "body": cleaned,
                     "char_count": len(cleaned),
+                    "locator": locator,
                 })
 
         if chunk_objects:

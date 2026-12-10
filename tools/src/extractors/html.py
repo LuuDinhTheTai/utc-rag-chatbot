@@ -9,10 +9,10 @@ preserved for compatibility when explicitly supplied, but disabled by default.
 
 import logging
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin
 
-from bs4 import BeautifulSoup, Comment
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
 from ..exceptions import ParsingError
 
@@ -56,13 +56,139 @@ def _decode_html_bytes(html_bytes: bytes) -> str:
 
 
 class HTMLExtractor:
-    """Extract clean text and metadata from HTML documents in a single pass."""
+    """Extract clean structured text and metadata from HTML documents in a single pass."""
 
     REMOVE_TAGS = {"script", "style", "noscript", "iframe", "object", "embed", "svg", "canvas", "template"}
+    BOILERPLATE_TAGS = {"nav", "header", "footer", "aside", "form"}
+    BOILERPLATE_ATTR_RE = re.compile(
+        r"(^|[\s_-])(sidebar|breadcrumb|navbar|main-menu|nav-menu|footer|site-header|pager|pagination|social|share|banner|popup|cookie)($|[\s_-])",
+        re.IGNORECASE,
+    )
+    MAIN_CONTENT_SELECTORS = (
+        "main",
+        "article",
+        ".region-content",
+        ".node-content",
+        ".field-name-body",
+        "#main-content",
+        "#content",
+        ".article-content",
+        ".post-content",
+    )
+    HEADING_TAGS = {"h1": 1, "h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6}
+    BLOCK_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "table", "ul", "ol", "li", "blockquote", "pre", "dl", "dt", "dd", "div", "section", "article", "main"}
 
     def __init__(self, ocr_extractor=None, http_client=None):
         self.ocr_extractor = ocr_extractor
         self.http_client = http_client
+
+    def _is_boilerplate_element(self, tag: Tag) -> bool:
+        if tag.name in self.BOILERPLATE_TAGS:
+            return True
+        if tag.name in ("body", "html", "main", "article"):
+            return False
+        role = (tag.get("role") or "").strip().lower()
+        if role in ("navigation", "banner", "contentinfo", "complementary", "search"):
+            return True
+        attrs = " ".join(
+            [str(tag.get("id") or "")]
+            + [str(c) for c in (tag.get("class") or [])]
+        ).strip()
+        if attrs and self.BOILERPLATE_ATTR_RE.search(attrs):
+            return True
+        return False
+
+    def _select_content_root(self, soup: BeautifulSoup) -> Tag:
+        body = soup.body if soup.body else soup
+        for selector in self.MAIN_CONTENT_SELECTORS:
+            candidate = soup.select_one(selector)
+            if candidate is not None:
+                candidate_text = " ".join(candidate.get_text(" ", strip=True).split())
+                if len(candidate_text) >= 80:
+                    return candidate
+        return body
+
+    def _extract_table_block(self, table: Tag) -> str:
+        rows_out: List[str] = []
+        has_header = bool(table.find("th"))
+        max_cols = 0
+        for tr in table.find_all("tr"):
+            # Skip rows belonging to nested tables (handled when encountered or flattened)
+            if tr.find_parent("table") is not table:
+                continue
+            cells: List[str] = []
+            for cell in tr.find_all(["th", "td"], recursive=False):
+                cell_text = " ".join(cell.get_text(" ", strip=True).split())
+                if cell_text:
+                    cells.append(cell_text)
+            if cells:
+                max_cols = max(max_cols, len(cells))
+                rows_out.append(" | ".join(cells))
+        if not rows_out:
+            return ""
+        # Single-column layout table without headers -> treat as paragraphs
+        if max_cols <= 1 and not has_header:
+            return "\n\n".join(rows_out)
+        return "\n".join(rows_out)
+
+    def _collect_blocks(self, root: Tag) -> List[str]:
+        blocks: List[str] = []
+
+        def walk(node: Tag) -> None:
+            for child in node.children:
+                if isinstance(child, NavigableString):
+                    txt = " ".join(str(child).split())
+                    if txt:
+                        blocks.append(txt)
+                    continue
+                if not isinstance(child, Tag):
+                    continue
+                if self._is_boilerplate_element(child):
+                    continue
+                name = (child.name or "").lower()
+                if name in self.HEADING_TAGS:
+                    heading_text = " ".join(child.get_text(" ", strip=True).split())
+                    if heading_text:
+                        blocks.append(f"{'#' * self.HEADING_TAGS[name]} {heading_text}")
+                    continue
+                if name == "table":
+                    table_text = self._extract_table_block(child)
+                    if table_text:
+                        blocks.append(table_text)
+                    continue
+                if name in ("ul", "ol"):
+                    items: List[str] = []
+                    for li in child.find_all("li", recursive=False):
+                        li_text = " ".join(li.get_text(" ", strip=True).split())
+                        if li_text:
+                            items.append(f"- {li_text}")
+                    if items:
+                        blocks.append("\n".join(items))
+                    continue
+                if name in ("p", "blockquote", "pre", "dt", "dd"):
+                    text = " ".join(child.get_text(" ", strip=True).split())
+                    if text:
+                        blocks.append(text)
+                    continue
+                if name in self.BLOCK_TAGS:
+                    has_nested_block = any(
+                        isinstance(desc, Tag) and (desc.name or "").lower() in self.BLOCK_TAGS
+                        for desc in child.children
+                    )
+                    if has_nested_block:
+                        walk(child)
+                    else:
+                        text = " ".join(child.get_text(" ", strip=True).split())
+                        if text:
+                            blocks.append(text)
+                    continue
+                # Inline container (span, a, strong, etc.) at root level
+                text = " ".join(child.get_text(" ", strip=True).split())
+                if text:
+                    blocks.append(text)
+
+        walk(root)
+        return blocks
 
     def extract(self, html_bytes: bytes, url: str) -> Dict[str, Any]:
         """Extract text, title, and metadata from HTML bytes.
@@ -111,9 +237,14 @@ class HTMLExtractor:
             if self.ocr_extractor and self.http_client:
                 ocr_text, image_count = self._extract_text_from_images(soup, url)
 
-            body = soup.body if soup.body else soup
-            text = body.get_text(separator="\n", strip=True)
-            text = self._normalize_whitespace(text)
+            root = self._select_content_root(soup)
+            blocks = self._collect_blocks(root)
+            text = self._normalize_whitespace("\n\n".join(blocks))
+
+            # Fallback if boilerplate filtering removed all content on minimalist pages
+            if not text:
+                body = soup.body if soup.body else soup
+                text = self._normalize_whitespace(body.get_text(separator="\n", strip=True))
 
             if ocr_text:
                 text = (text + "\n\n" + ocr_text).strip()
