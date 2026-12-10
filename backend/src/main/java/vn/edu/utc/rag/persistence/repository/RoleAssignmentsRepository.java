@@ -17,19 +17,32 @@ public interface RoleAssignmentsRepository extends JpaRepository<RoleAssignments
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<RoleAssignmentsEntity> findLockedById(Long id);
 
-  List<RoleAssignmentsEntity> findAllByUserId(UUID id);
-
   @Query(
-      "select new"
-          + " vn.edu.utc.rag.dto.response.administration.RoleView(r.id,r.roleCode,c.code)"
-          + " from RoleAssignmentsEntity r left join CampusesEntity c on c.id=r.campusId where"
-          + " r.userId=:userId order by r.id")
+      value = """
+          SELECT DISTINCT p.permission_code
+          FROM role_assignments a
+          JOIN role_permissions p ON p.role_code = a.role_code
+          WHERE a.user_id = :userId
+          ORDER BY p.permission_code
+          """,
+      nativeQuery = true)
+  List<String> findPermissionsForUser(@Param("userId") UUID userId);
+
+  @Query(value = "SELECT EXISTS (SELECT 1 FROM roles WHERE code = :role)", nativeQuery = true)
+  boolean roleExists(@Param("role") String role);
+
+  boolean existsByUserIdAndRoleCode(UUID userId, String roleCode);
+
+  @Query("""
+      select new vn.edu.utc.rag.dto.response.administration.RoleView(r.id,r.roleCode)
+      from RoleAssignmentsEntity r where r.userId=:userId order by r.id
+      """)
   List<RoleView> findRolesForUser(@Param("userId") UUID userId);
 
-  @Query(
-      "select new"
-          + " vn.edu.utc.rag.dto.response.administration.RoleResponse(r.id,r.userId,r.roleCode,c.code,r.assignedAt)"
-          + " from RoleAssignmentsEntity r left join CampusesEntity c on c.id=r.campusId where"
-          + " r.id=:id")
+  @Query("""
+      select new vn.edu.utc.rag.dto.response.administration.RoleResponse(
+          r.id,r.userId,r.roleCode,r.assignedAt)
+      from RoleAssignmentsEntity r where r.id=:id
+      """)
   Optional<RoleResponse> findDetailsById(@Param("id") Long id);
 }

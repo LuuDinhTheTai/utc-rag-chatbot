@@ -17,6 +17,6 @@ public interface UsersRepository extends JpaRepository<UsersEntity, UUID> {
 
   @Query(
       "select count(u) from UsersEntity u join RoleAssignmentsEntity r on r.userId=u.id where"
-          + " u.status='ACTIVE' and r.roleCode='ADMIN' and r.campusId is null")
+          + " u.status='ACTIVE' and r.roleCode='ADMIN'")
   Long countActiveAdministrators();
 }

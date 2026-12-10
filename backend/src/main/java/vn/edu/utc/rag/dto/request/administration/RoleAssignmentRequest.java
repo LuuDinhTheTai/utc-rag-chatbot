@@ -8,9 +8,4 @@ public final class RoleAssignmentRequest extends RequestBody {
   public void setRoleCode(String value) {
     put("role_code", value);
   }
-
-  @JsonSetter("campus_code")
-  public void setCampusCode(String value) {
-    put("campus_code", value);
-  }
 }

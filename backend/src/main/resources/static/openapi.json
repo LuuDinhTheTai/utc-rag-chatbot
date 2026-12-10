@@ -3184,7 +3184,7 @@
     "/editorial/admission-cycles/{item_id}": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id",
-        "summary": "EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
         "security": [
           {
             "sessionCookie": []
@@ -3229,7 +3229,7 @@
     "/editorial/program-offerings/{item_id}": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id",
-        "summary": "EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
         "security": [
           {
             "sessionCookie": []
@@ -3274,7 +3274,7 @@
     "/editorial/guide-items/{item_id}": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id",
-        "summary": "EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
         "security": [
           {
             "sessionCookie": []
@@ -3319,7 +3319,7 @@
     "/editorial/financial-policies/{item_id}": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id",
-        "summary": "EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
         "security": [
           {
             "sessionCookie": []
@@ -3364,7 +3364,7 @@
     "/editorial/score-rules/{item_id}": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id",
-        "summary": "EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
         "security": [
           {
             "sessionCookie": []
@@ -3409,7 +3409,7 @@
     "/editorial/admission-cycles/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions",
-        "summary": "EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
         "security": [
           {
             "sessionCookie": []
@@ -3538,7 +3538,7 @@
     "/editorial/program-offerings/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions",
-        "summary": "EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
         "security": [
           {
             "sessionCookie": []
@@ -3667,7 +3667,7 @@
     "/editorial/guide-items/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions",
-        "summary": "EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
         "security": [
           {
             "sessionCookie": []
@@ -3796,7 +3796,7 @@
     "/editorial/financial-policies/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions",
-        "summary": "EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
         "security": [
           {
             "sessionCookie": []
@@ -3925,7 +3925,7 @@
     "/editorial/score-rules/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions",
-        "summary": "EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
         "security": [
           {
             "sessionCookie": []
@@ -4054,7 +4054,7 @@
     "/editorial/admission-cycles/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions_version_id",
-        "summary": "EDITOR hoặc REVIEWER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4193,7 +4193,7 @@
     "/editorial/program-offerings/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions_version_id",
-        "summary": "EDITOR hoặc REVIEWER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4332,7 +4332,7 @@
     "/editorial/guide-items/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions_version_id",
-        "summary": "EDITOR hoặc REVIEWER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4471,7 +4471,7 @@
     "/editorial/financial-policies/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions_version_id",
-        "summary": "EDITOR hoặc REVIEWER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4610,7 +4610,7 @@
     "/editorial/score-rules/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions_version_id",
-        "summary": "EDITOR hoặc REVIEWER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4749,7 +4749,7 @@
     "/editorial/admission-cycles/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_publication",
-        "summary": "EDITOR hoặc REVIEWER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4798,7 +4798,7 @@
       },
       "put": {
         "operationId": "put_editorial_admission_cycles_item_id_publication",
-        "summary": "REVIEWER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch.",
+        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [
           {
             "sessionCookie": [],
@@ -4868,7 +4868,7 @@
     "/editorial/program-offerings/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_publication",
-        "summary": "EDITOR hoặc REVIEWER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -4917,7 +4917,7 @@
       },
       "put": {
         "operationId": "put_editorial_program_offerings_item_id_publication",
-        "summary": "REVIEWER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch.",
+        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [
           {
             "sessionCookie": [],
@@ -4987,7 +4987,7 @@
     "/editorial/guide-items/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_publication",
-        "summary": "EDITOR hoặc REVIEWER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -5036,7 +5036,7 @@
       },
       "put": {
         "operationId": "put_editorial_guide_items_item_id_publication",
-        "summary": "REVIEWER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch.",
+        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [
           {
             "sessionCookie": [],
@@ -5106,7 +5106,7 @@
     "/editorial/financial-policies/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_publication",
-        "summary": "EDITOR hoặc REVIEWER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -5155,7 +5155,7 @@
       },
       "put": {
         "operationId": "put_editorial_financial_policies_item_id_publication",
-        "summary": "REVIEWER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch.",
+        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [
           {
             "sessionCookie": [],
@@ -5225,7 +5225,7 @@
     "/editorial/score-rules/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_publication",
-        "summary": "EDITOR hoặc REVIEWER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
         "security": [
           {
             "sessionCookie": []
@@ -5274,7 +5274,7 @@
       },
       "put": {
         "operationId": "put_editorial_score_rules_item_id_publication",
-        "summary": "REVIEWER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch.",
+        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [
           {
             "sessionCookie": [],
@@ -5344,7 +5344,7 @@
     "/editorial/programs": {
       "post": {
         "operationId": "post_editorial_programs",
-        "summary": "Tạo ngành hoặc chuyên ngành trong danh mục. STAFF_EDITOR theo cơ sở · Gửi ProgramCreate · Trả Program",
+        "summary": "Tạo ngành hoặc chuyên ngành trong danh mục. EDITOR · Gửi ProgramCreate · Trả Program",
         "security": [
           {
             "sessionCookie": [],
@@ -5397,7 +5397,7 @@
     "/editorial/programs/{program_id}": {
       "get": {
         "operationId": "get_editorial_programs_program_id",
-        "summary": "Xem ngành trong danh mục biên tập. EDITOR hoặc REVIEWER theo cơ sở · Trả Program",
+        "summary": "Xem ngành trong danh mục biên tập. EDITOR hoặc LECTURER · Trả Program",
         "security": [
           {
             "sessionCookie": []
@@ -5441,7 +5441,7 @@
     "/editorial/documents": {
       "get": {
         "operationId": "get_editorial_documents",
-        "summary": "Xem tài liệu theo phạm vi. EDITOR hoặc REVIEWER theo cơ sở · Trả EditorialDocumentPage · Lọc campus_code, year, q",
+        "summary": "Xem tài liệu. EDITOR hoặc LECTURER · Trả EditorialDocumentPage · Lọc campus_code, year, q",
         "security": [
           {
             "sessionCookie": []
@@ -5517,7 +5517,7 @@
     "/editorial/document-revisions": {
       "post": {
         "operationId": "post_editorial_document_revisions",
-        "summary": "Nộp PDF và tạo phiên bản tài liệu. STAFF_EDITOR theo cơ sở · Gửi DocumentUpload · Trả DocumentRevision",
+        "summary": "Nộp PDF và tạo phiên bản tài liệu. EDITOR · Gửi DocumentUpload · Trả DocumentRevision",
         "security": [
           {
             "sessionCookie": [],
@@ -5570,7 +5570,7 @@
     "/editorial/document-revisions/{revision_id}": {
       "get": {
         "operationId": "get_editorial_document_revisions_revision_id",
-        "summary": "Xem trạng thái xử lý tài liệu. EDITOR hoặc REVIEWER theo cơ sở · Trả DocumentRevision",
+        "summary": "Xem trạng thái xử lý tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevision",
         "security": [
           {
             "sessionCookie": []
@@ -5614,7 +5614,7 @@
     "/editorial/documents/{document_id}/revisions": {
       "get": {
         "operationId": "get_editorial_documents_document_id_revisions",
-        "summary": "Xem lịch sử phiên bản của tài liệu. EDITOR hoặc REVIEWER theo cơ sở · Trả DocumentRevisionPage · Lọc campus_code, year, status",
+        "summary": "Xem lịch sử phiên bản của tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevisionPage · Lọc campus_code, year, status",
         "security": [
           {
             "sessionCookie": []
@@ -5699,7 +5699,7 @@
     "/editorial/documents/{document_id}/publication": {
       "get": {
         "operationId": "get_editorial_documents_document_id_publication",
-        "summary": "Xem bản tài liệu RAG đang công khai. EDITOR hoặc REVIEWER theo cơ sở · Trả PublicationState",
+        "summary": "Xem bản tài liệu RAG đang công khai. EDITOR hoặc LECTURER · Trả PublicationState",
         "security": [
           {
             "sessionCookie": []
@@ -5748,7 +5748,7 @@
       },
       "put": {
         "operationId": "put_editorial_documents_document_id_publication",
-        "summary": "Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. STAFF_REVIEWER theo cơ sở · Gửi PublicationChange · Trả PublicationState",
+        "summary": "Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. LECTURER · Gửi PublicationChange · Trả PublicationState",
         "security": [
           {
             "sessionCookie": [],
@@ -5818,7 +5818,7 @@
     "/editorial/document-revisions/{revision_id}/revocation": {
       "put": {
         "operationId": "put_editorial_document_revisions_revision_id_revocation",
-        "summary": "Thu hồi nguồn tài liệu đã xác minh. STAFF_REVIEWER theo cơ sở · Gửi SourceRevocation · Trả DocumentRevision",
+        "summary": "Thu hồi nguồn tài liệu đã xác minh. LECTURER · Gửi SourceRevocation · Trả DocumentRevision",
         "security": [
           {
             "sessionCookie": [],
@@ -5873,7 +5873,7 @@
     "/ops/crawl-sources": {
       "get": {
         "operationId": "get_ops_crawl_sources",
-        "summary": "Xem nguồn crawler đã cấu hình. TECH_OPERATOR theo phạm vi vận hành · Trả CrawlSourcePage",
+        "summary": "Xem nguồn crawler đã cấu hình. ADMIN · Trả CrawlSourcePage",
         "security": [
           {
             "sessionCookie": []
@@ -5925,7 +5925,7 @@
     "/ops/crawl-jobs": {
       "get": {
         "operationId": "get_ops_crawl_jobs",
-        "summary": "Theo dõi tác vụ đồng bộ. TECH_OPERATOR theo phạm vi vận hành · Trả CrawlJobPage · Lọc source_id, status",
+        "summary": "Theo dõi tác vụ đồng bộ. ADMIN · Trả CrawlJobPage · Lọc source_id, status",
         "security": [
           {
             "sessionCookie": []
@@ -5991,7 +5991,7 @@
       },
       "post": {
         "operationId": "post_ops_crawl_jobs",
-        "summary": "Yêu cầu chạy crawler cho nguồn có sẵn. TECH_OPERATOR theo phạm vi vận hành · Gửi CrawlJobCreate · Trả CrawlJob",
+        "summary": "Yêu cầu chạy crawler cho nguồn có sẵn. ADMIN · Gửi CrawlJobCreate · Trả CrawlJob",
         "security": [
           {
             "sessionCookie": [],
@@ -6044,7 +6044,7 @@
     "/ops/crawl-jobs/{job_id}": {
       "get": {
         "operationId": "get_ops_crawl_jobs_job_id",
-        "summary": "Xem trạng thái một tác vụ đồng bộ. TECH_OPERATOR theo phạm vi vận hành · Trả CrawlJob",
+        "summary": "Xem trạng thái một tác vụ đồng bộ. ADMIN · Trả CrawlJob",
         "security": [
           {
             "sessionCookie": []
@@ -6253,7 +6253,7 @@
     "/admin/accounts/{account_id}/role-assignments": {
       "get": {
         "operationId": "get_admin_accounts_account_id_role_assignments",
-        "summary": "Xem vai trò được cấp. ADMIN toàn trường · Trả RoleAssignmentPage · Lọc campus_code",
+        "summary": "Xem vai trò được cấp. ADMIN toàn trường · Trả RoleAssignmentPage",
         "security": [
           {
             "sessionCookie": []
@@ -6267,14 +6267,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "campus_code",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -6320,7 +6312,7 @@
       },
       "post": {
         "operationId": "post_admin_accounts_account_id_role_assignments",
-        "summary": "Cấp vai trò và phạm vi. ADMIN toàn trường · Gửi RoleAssignmentCreate · Trả RoleAssignment",
+        "summary": "Cấp vai trò. ADMIN toàn trường · Gửi RoleAssignmentCreate · Trả ID lượt gán",
         "security": [
           {
             "sessionCookie": [],
@@ -6344,7 +6336,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoleAssignment"
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" }
+                  },
+                  "required": ["id"]
                 }
               }
             },
@@ -6650,6 +6646,17 @@
             "type": "string",
             "format": "date-time"
           },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "permission_code": { "type": "string" }
+              },
+              "required": ["permission_code"],
+              "additionalProperties": false
+            }
+          },
           "roles": {
             "type": "array",
             "items": {
@@ -6662,7 +6669,8 @@
           "email",
           "status",
           "created_at",
-          "roles"
+          "roles",
+          "permissions"
         ],
         "additionalProperties": false
       },
@@ -6675,21 +6683,11 @@
           },
           "role_code": {
             "enum": [
+              "GUEST",
               "STUDENT",
-              "STAFF_EDITOR",
-              "STAFF_REVIEWER",
-              "TECH_OPERATOR",
+              "LECTURER",
+              "EDITOR",
               "ADMIN"
-            ]
-          },
-          "campus_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
             ]
           },
           "assigned_at": {
@@ -6708,21 +6706,11 @@
         "properties": {
           "role_code": {
             "enum": [
+              "GUEST",
               "STUDENT",
-              "STAFF_EDITOR",
-              "STAFF_REVIEWER",
-              "TECH_OPERATOR",
+              "LECTURER",
+              "EDITOR",
               "ADMIN"
-            ]
-          },
-          "campus_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
             ]
           }
         },

@@ -168,7 +168,7 @@ class BackendIntegrationTest {
                 "SELECT r.role_code FROM role_assignments r JOIN users u ON u.id=r.user_id"
                     + " WHERE u.email LIKE 'seed-%@example.invalid' AND u.status='LOCKED'",
                 Map.of()))
-        .hasSize(5);
+        .hasSize(4);
   }
 
   @Test
@@ -209,7 +209,7 @@ class BackendIntegrationTest {
   @BeforeEach
   void fixtures() {
     assertThat(System.getenv("SPRING_DATASOURCE_URL")).contains("backend_test_");
-    staff = account("ADMIN", "STAFF_EDITOR", "STAFF_REVIEWER", "TECH_OPERATOR");
+    staff = account("ADMIN", "EDITOR", "LECTURER");
     student = account("STUDENT");
     campus = id("INSERT INTO campuses(code,name) VALUES('TEST_HN','Hà Nội') RETURNING id");
     otherCampus =
@@ -714,29 +714,25 @@ class BackendIntegrationTest {
   }
 
   @Test
-  void campusIsolationAndRoleSeparation() throws Exception {
-    var editor = account("STUDENT");
-    UUID id = ((Access.Account) editor.getAttribute("account")).id();
-    db.update(
-        "INSERT INTO role_assignments(user_id,role_code,campus_id,assigned_at)"
-            + " VALUES(:u,'STAFF_EDITOR',:c,now())",
-        Map.of("u", id, "c", Input.id(otherCampus)));
-    String c = createCycle();
-    get("/editorial/admission-cycles/" + c, editor, 404);
+  void globalGrantsAndRoleSeparation() throws Exception {
+    var editor = account("EDITOR");
+    var lecturer = account("LECTURER");
+    var grants = get("/me", editor, 200).path("permissions");
+    assertThat(grants.size()).isEqualTo(6);
+    assertThat(grants.get(0).has("campus_code")).isFalse();
+    String cycle = createCycle();
+    get("/editorial/admission-cycles/" + cycle, editor, 200);
+    get("/editorial/admission-cycles/" + cycle, lecturer, 200);
     put(
-        "/editorial/admission-cycles/" + c + "/publication",
+        "/editorial/admission-cycles/" + cycle + "/publication",
         Map.of("version_id", revision),
         editor,
         "\"publication-0\"",
         403);
-    var r =
-        post(
-            "/editorial/admission-cycles",
-            Map.of("campus_code", "TEST_HCM", "year", 2026, "round_code", "TEST_OTHER"),
-            editor,
-            201);
-    get("/editorial/admission-cycles/" + r.get("id").asText(), editor, 200);
-    assertThat(get("/editorial/admission-cycles", editor, 200).path("data").size()).isEqualTo(1);
+    Map<String, Object> other =
+        Map.of("campus_code", "TEST_HCM", "year", 2026, "round_code", "TEST_OTHER");
+    post("/editorial/admission-cycles", other, lecturer, 403);
+    post("/editorial/admission-cycles", other, editor, 201);
   }
 
   @Test
@@ -835,9 +831,19 @@ class BackendIntegrationTest {
     var grant =
         post(
             "/admin/accounts/" + target + "/role-assignments",
-            Map.of("role_code", "STAFF_EDITOR", "campus_code", "TEST_HN"),
+            Map.of("role_code", "EDITOR"),
             staff,
             201);
+    post(
+        "/admin/accounts/" + target + "/role-assignments",
+        Map.of("role_code", "EDITOR"),
+        staff,
+        409);
+    post(
+        "/admin/accounts/" + target + "/role-assignments",
+        Map.of("role_code", "EDITOR", "campus_code", "TEST_HN"),
+        staff,
+        422);
     String assignment = grant.get("id").asText();
     get("/admin/role-assignments/" + assignment, staff, 200);
     get("/me", student, 401);

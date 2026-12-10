@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permission;
 import vn.edu.utc.rag.configuration.security.Permissions;
 import vn.edu.utc.rag.configuration.security.RateLimits;
 import vn.edu.utc.rag.configuration.validation.Input;
@@ -49,24 +50,24 @@ public class OpsService {
   }
 
   public Object sources(HttpServletRequest req) {
-    permissions.check(req, null, "TECH_OPERATOR");
+    permissions.check(req, Permission.INGESTION_OPERATE);
     return repository.findPageForSources(Map.of(), pages.request(req));
   }
 
   public Object jobs(HttpServletRequest req) {
-    permissions.check(req, null, "TECH_OPERATOR");
+    permissions.check(req, Permission.INGESTION_OPERATE);
     var args = new HashMap<String, Object>();
     return repository.findPageForJobs(args, pages.request(req));
   }
 
   public Object job(String id, HttpServletRequest req) {
-    permissions.check(req, null, "TECH_OPERATOR");
+    permissions.check(req, Permission.INGESTION_OPERATE);
     return findCrawlJobsForJob(Map.of("id", Input.id(id)));
   }
 
   @Transactional
   public CrawlJobResult create(Map<String, Object> b, HttpServletRequest req) {
-    var actor = permissions.check(req, null, "TECH_OPERATOR");
+    var actor = permissions.check(req, Permission.INGESTION_OPERATE);
     limits.hit("job:" + actor, 10, Duration.ofMinutes(1));
     Input.only(b, "source_id");
     long source = Input.id(b.get("source_id"));

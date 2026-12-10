@@ -65,7 +65,7 @@ function Results({ state, children }: { state: ListState; children: ReactNode })
 
 export default function App() {
   const session = useSession();
-  const canStaff = !!session.account && staffAccess(session.account.roles);
+  const canStaff = !!session.account && staffAccess(session.account.permissions);
   const [view, setView] = useState<View>('overview');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [campus, setCampus] = useState('');

@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permission;
 import vn.edu.utc.rag.configuration.security.Permissions;
 import vn.edu.utc.rag.configuration.validation.EditorialInput;
 import vn.edu.utc.rag.configuration.validation.Input;
@@ -38,7 +39,7 @@ public class ProgramService {
 
   @Transactional
   public Map<String, Object> program(Map<String, Object> b, HttpServletRequest req) {
-    var actor = permissions.check(req, null, "STAFF_EDITOR");
+    var actor = permissions.check(req, Permission.PROGRAM_WRITE);
     Input.only(b, "field_id", "parent_program_id", "code", "name");
     var row = createProgram(write.fields(b, "field_id,code,name", "parent_program_id"));
     audit.record(actor, "CREATE", "programs", row.get("id"), Map.of());
@@ -46,7 +47,7 @@ public class ProgramService {
   }
 
   public Object program(String id, HttpServletRequest req) {
-    permissions.check(req, null, "STAFF_EDITOR", "STAFF_REVIEWER");
+    permissions.check(req, Permission.PROGRAM_READ);
     return findProgramsForProgram(Map.of("id", Input.id(id)));
   }
 

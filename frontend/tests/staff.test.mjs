@@ -3,16 +3,13 @@ import assert from 'node:assert/strict';
 import { permitted, staffAccess, officialUrl, editable, payload, kinds } from '../src/staff/model.ts';
 import { request, resetCsrf, ApiError } from '../src/client.ts';
 
-test('roles are independent and campus permissions cannot expand to global or other campuses', () => {
-  const roles = [{ role_code: 'STAFF_EDITOR', campus_code: 'HN' }, { role_code: 'STAFF_REVIEWER', campus_code: 'HCM' }];
-  assert.equal(permitted(roles, 'STAFF_EDITOR', 'HN'), true);
-  assert.equal(permitted(roles, 'STAFF_EDITOR', 'HCM'), false);
-  assert.equal(permitted(roles, 'STAFF_EDITOR', null), false);
-  assert.equal(permitted(roles, 'STAFF_REVIEWER', 'HN'), false);
-  assert.equal(permitted([{ role_code: 'ADMIN', campus_code: null }], 'STAFF_EDITOR'), false);
-  assert.equal(staffAccess([{ role_code: 'STUDENT', campus_code: null }]), false);
-  assert.equal(staffAccess([{ role_code: 'ADMIN', campus_code: 'HN' }]), false);
-  assert.equal(permitted([{ role_code: 'STAFF_REVIEWER', campus_code: null }], 'STAFF_REVIEWER', 'HCM'), true);
+test('global permission grants stay independent', () => {
+  const grants = [{ permission_code: 'EDITORIAL_READ' }, { permission_code: 'EDITORIAL_WRITE' }];
+  assert.equal(permitted(grants, 'EDITORIAL_WRITE'), true);
+  assert.equal(permitted(grants, 'EDITORIAL_REVIEW'), false);
+  assert.equal(permitted([{ permission_code: 'ACCOUNT_READ' }], 'EDITORIAL_WRITE'), false);
+  assert.equal(staffAccess([]), false);
+  assert.equal(staffAccess([{ permission_code: 'ACCOUNT_READ' }]), true);
 });
 test('official source check rejects deceptive domains, non-HTTPS and credentials', () => {
   for (const url of ['https://utc.edu.vn/a', 'https://tuyensinh.utc.edu.vn/a', 'https://utc2.edu.vn']) assert.equal(officialUrl(url), true);

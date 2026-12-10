@@ -1,7 +1,8 @@
+import type { PermissionGrant } from './staff/model';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, ensureCsrf, errorText, request, resetCsrf } from './client';
 
-export interface Account { id: string; email: string; roles: { role_code: string; campus_code: string | null }[] }
+export interface Account { id: string; email: string; permissions: PermissionGrant[]; roles: { role_code: string }[] }
 export function useSession() {
   const [account, setAccount] = useState<Account | null>(null);
   const [ready, setReady] = useState(false);

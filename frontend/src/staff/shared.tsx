@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { request, errorText, type RequestOptions } from '../client';
 import { Notice, useAction, value } from '../features/shared';
 import type { Campus } from '../api';
-import { permitted, type Data, type Field, type Role } from './model';
+import { type Data, type Field } from './model';
 
 export async function versioned<T>(path: string, options: RequestOptions = {}) {
   let etag: string | null = null;
@@ -30,8 +30,8 @@ export function useRemote<T>(path: string, pollWhile?: (data: T) => boolean) {
 export function RemoteStatus({ state }: { state: { loading: boolean; error: string; reload: () => void } }) {
   return <>{state.loading && <p className="loading" role="status">Đang tải…</p>}<Notice error={state.error} retry={state.reload}/></>;
 }
-export function CampusSelect({ campuses, roles, role, selected, onChange, allowGlobal = false }: { campuses: Campus[]; roles: Role[]; role: string; selected: string; onChange: (code: string) => void; allowGlobal?: boolean }) {
-  return <label className="feature-label">Phạm vi cơ sở<select required={!allowGlobal} value={selected} onChange={event => onChange(event.target.value)}><option value="">{allowGlobal && permitted(roles, role, null) ? 'Toàn trường' : 'Chọn cơ sở'}</option>{campuses.filter(campus => permitted(roles, role, campus.code)).map(campus => <option key={campus.id} value={campus.code}>{campus.name}</option>)}</select></label>;
+export function CampusSelect({ campuses, selected, onChange, allowGlobal = false }: { campuses: Campus[]; selected: string; onChange: (code: string) => void; allowGlobal?: boolean }) {
+  return <label className="feature-label">Phạm vi cơ sở<select required={!allowGlobal} value={selected} onChange={event => onChange(event.target.value)}><option value="">{allowGlobal ? 'Toàn trường' : 'Chọn cơ sở'}</option>{campuses.map(campus => <option key={campus.id} value={campus.code}>{campus.name}</option>)}</select></label>;
 }
 export function EditorFields({ fields, data, onChange, readonly = false }: { fields: Field[]; data: Data; onChange: (next: Data) => void; readonly?: boolean }) {
   const change = (key: string, v: unknown) => onChange({ ...data, [key]: v });

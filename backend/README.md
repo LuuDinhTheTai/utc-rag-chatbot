@@ -46,7 +46,7 @@ backend/
     │   │   │   │   └── query/         # Custom *QueryRepository
     │   │   │   ├── query/             # Cursor, QueryPage, CampusScope
     │   │   │   └── internal/          # NativeSqlExecutor
-    │   │   ├── security/              # Phiên, quyền theo cơ sở, rate limit
+    │   │   ├── security/              # Phiên, quyền theo vai trò, rate limit
     │   │   ├── config/                # Spring beans, JSON, Spring Security
     │   │   │   └── properties/        # OllamaProperties, RateLimitProperties
     │   │   ├── domain/
@@ -84,7 +84,7 @@ backend/
 | Controller | Nhận request, gọi service, đặt HTTP status/Location/ETag và tạo response |
 | Service | Kiểm tra luật nghiệp vụ/quyền, điều phối giao dịch và gọi repository trực tiếp cho CRUD |
 | Repository | Truy cập database; ưu tiên derived query, dùng custom query cho truy vấn đặc thù |
-| Security | Xác định người dùng, quyền theo cơ sở, CSRF và giới hạn tần suất |
+| Security | Xác định người dùng, quyền theo vai trò, CSRF và giới hạn tần suất |
 | DTO/Mapper | Giữ hợp đồng dữ liệu và chuyển đổi entity/response, không gọi repository |
 | Integration | Gọi Ollama, đọc PDF và dựng nội dung PDF; không tạo HTTP response |
 | Config | Khởi tạo bean và đọc biến cấu hình |
@@ -156,7 +156,7 @@ Get-Content -Raw database/scripts/bootstrap-admin.sql | docker compose exec -T d
 ```
 
 Đăng nhập lại sau bootstrap. ADMIN không tự có quyền biên tập/duyệt; cấp riêng
-STAFF_EDITOR, STAFF_REVIEWER khi cần. TECH_OPERATOR và ADMIN chỉ cấp toàn trường.
+EDITOR, LECTURER khi cần. ADMIN quản lý tài khoản và vận hành đồng bộ.
 Khóa tài khoản hoặc sửa quyền tăng auth_epoch và ghi audit trong cùng transaction.
 Không thể loại ADMIN toàn trường hoạt động cuối cùng.
 
@@ -237,3 +237,18 @@ Không được coi lượt test đã skip nhóm này là đã kiểm chứng đ
 - [Thiết kế REST API](https://docs.google.com/document/d/1kbIAin0fkSU_GHSKbgv844z5YnWNPqhKnPp23NAzFNc/edit?tab=t.r0fv9kz01vjb)
 - [Spring Security 6.5 CSRF](https://docs.spring.io/spring-security/reference/6.5/servlet/exploits/csrf.html)
 - [Spring Boot 3.5 health endpoints](https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html)
+
+
+## Nâng cấp phân quyền
+
+Schema RBAC sử dụng `users`, `roles`, `permissions`, `role_assignments` và
+`role_permissions`. Vai trò gồm `GUEST`, `STUDENT`, `LECTURER`, `EDITOR` và `ADMIN`.
+Khách sử dụng các API công khai và phiên khách. Tài khoản đăng ký nhận vai trò STUDENT.
+
+Dịch vụ Compose `database-seed` áp dụng 014 và 015 khi phát hiện schema cũ,
+sau đó chạy lại seed. Hãy chạy dịch vụ trước khi triển khai API và frontend mới.
+
+Migration 015 đổi các lượt gán toàn hệ thống từ STAFF_EDITOR sang EDITOR và từ
+STAFF_REVIEWER sang LECTURER. Migration thu hồi các lượt gán theo cơ sở để tránh
+tự động mở rộng quyền. Quyền vận hành chuyển vào ADMIN. Tài khoản TECH_OPERATOR
+cũ cần được xét cấp vai trò mới. Phiên của tài khoản bị ảnh hưởng sẽ hết hiệu lực.

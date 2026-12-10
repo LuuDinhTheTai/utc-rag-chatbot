@@ -30,20 +30,24 @@ DECLARE
 BEGIN
     SELECT id INTO STRICT campus_key FROM campuses WHERE code='GHA';
 
-    -- Locked fixtures let the admin module display every supported role without default logins.
-    FOREACH role_code_value IN ARRAY ARRAY['STUDENT','STAFF_EDITOR','STAFF_REVIEWER','TECH_OPERATOR','ADMIN'] LOOP
-        user_key := NULL;
-        INSERT INTO users (email,password_hash,status,auth_epoch,created_at)
-        VALUES ('seed-' || lower(role_code_value) || '@example.invalid',
-                '!disabled-seed-account', 'LOCKED', 0, effective_at)
-        ON CONFLICT (email) DO NOTHING RETURNING id INTO user_key;
-        IF user_key IS NOT NULL THEN
-            INSERT INTO role_assignments(user_id,role_code,campus_id,assigned_at)
-            VALUES (user_key, role_code_value,
-                    CASE WHEN role_code_value IN ('STAFF_EDITOR','STAFF_REVIEWER') THEN campus_key END,
-                    effective_at);
-        END IF;
-    END LOOP;
+    -- The account fixtures are replayed after the final RBAC migration.
+    IF to_regclass('roles') IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM pg_attribute
+        WHERE attrelid = 'role_assignments'::regclass
+          AND attname = 'campus_id' AND NOT attisdropped
+    ) THEN
+        FOREACH role_code_value IN ARRAY ARRAY['STUDENT','LECTURER','EDITOR','ADMIN'] LOOP
+            user_key := NULL;
+            INSERT INTO users (email,password_hash,status,auth_epoch,created_at)
+            VALUES ('seed-' || lower(role_code_value) || '@example.invalid',
+                    '!disabled-seed-account', 'LOCKED', 0, effective_at)
+            ON CONFLICT (email) DO NOTHING RETURNING id INTO user_key;
+            IF user_key IS NOT NULL THEN
+                INSERT INTO role_assignments(user_id,role_code,assigned_at)
+                VALUES (user_key, role_code_value, effective_at);
+            END IF;
+        END LOOP;
+    END IF;
 
     -- Existing public views require a reviewed revision FK. Reuse one shared record.
     INSERT INTO knowledge_documents(canonical_url) VALUES (reference_url)

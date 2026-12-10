@@ -1,6 +1,6 @@
 # Database initialization
 
-Schema PostgreSQL 17 + pgvector theo [ERD v2](https://docs.google.com/document/d/1kbIAin0fkSU_GHSKbgv844z5YnWNPqhKnPp23NAzFNc/edit?tab=t.c7z7a746a2sk), gồm 48 bảng. Dataset chương trình đào tạo được seed trực tiếp vào các bảng nghiệp vụ.
+Schema PostgreSQL 17 + pgvector theo [ERD v2](https://docs.google.com/document/d/1kbIAin0fkSU_GHSKbgv844z5YnWNPqhKnPp23NAzFNc/edit?tab=t.c7z7a746a2sk), gồm 51 bảng sau các migration phân quyền. Dataset chương trình đào tạo được seed trực tiếp vào các bảng nghiệp vụ.
 
 **Dataset 54 chương trình UTC được tự seed khi chạy Docker**, kể cả volume đã tồn tại.
 Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md).
@@ -14,6 +14,7 @@ Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md
 - `init/011-program-offering-details.sql`: bổ sung thông tin tuyển sinh vào `program_offerings`, chuyển dữ liệu và bỏ bảng nguồn cũ nếu đã tồn tại.
 - `init/012-seed-unipath-gha.sql`: seed offline 54 chương trình, có thể chạy lại.
 - `init/013-seed-utc-modules.sql`: dữ liệu sáu module cho Hà Nội (GHA), kỳ 2026.
+- `init/014-rbac.sql` và `init/015-global-rbac.sql`: tạo danh mục vai trò, quyền và chuyển lượt gán sang phạm vi toàn hệ thống.
 
 ## Volume mới
 
@@ -22,7 +23,7 @@ docker compose up -d database
 ```
 
 PostgreSQL tự chạy các file trong `init/` theo thứ tự tên khi volume rỗng.
-Khi chạy toàn bộ dự án, dịch vụ một lần `database-seed` áp dụng 011–013 trước backend.
+Khi chạy toàn bộ dự án, dịch vụ `database-seed` áp dụng 014–015 nếu volume còn dùng schema cũ và chạy lại 011–013 trước backend.
 Với volume mới, các file này cũng chạy theo cơ chế init chuẩn của PostgreSQL.
 
 ## Volume đã tồn tại, chưa có bảng nghiệp vụ

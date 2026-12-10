@@ -8,6 +8,7 @@ import java.util.*;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.utc.rag.configuration.security.Permission;
 import vn.edu.utc.rag.configuration.security.Permissions;
 import vn.edu.utc.rag.configuration.validation.EditorialInput;
 import vn.edu.utc.rag.configuration.validation.Input;
@@ -115,17 +116,17 @@ public class EditorialService {
   }
 
   public Map<String, Object> item(
-      String key, long id, HttpServletRequest req, boolean lock, String... roles) {
+      String key, long id, HttpServletRequest req, boolean lock, Permission permission) {
     var k = kind(key);
     var row = findRecordsForItem(Map.of("id", id), k, lock);
-    permissions.check(req, row.get("campus_id"), roles);
+    permissions.check(req, permission);
     return row;
   }
 
   public Object list(String key, HttpServletRequest req) {
     var k = kind(key);
-    var scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
-    return repository.findPageForList(Map.of(), pages.request(req), k, scope);
+    permissions.check(req, Permission.EDITORIAL_READ);
+    return repository.findPageForList(Map.of(), pages.request(req), k);
   }
 
   @Transactional
@@ -139,7 +140,7 @@ public class EditorialService {
     if (!allowed.containsAll(normalized.keySet())) throw ApiException.invalid("Unknown field.");
     String code = Input.text(normalized, "campus_code");
     var campus = findCampusesForCreate(Map.of("code", code));
-    permissions.check(req, campus.get("id"), "STAFF_EDITOR");
+    permissions.check(req, Permission.EDITORIAL_WRITE);
     var fields = write.fields(normalized, k.identity(), k.optionalIdentity());
     fields.put("campus_id", Input.id(campus.get("id")));
     for (String reference : List.of("cycle_id", "program_offering_id"))
@@ -153,7 +154,7 @@ public class EditorialService {
       }
     var row = insertIdentity(k, fields);
     audit.record(
-        permissions.check(req, campus.get("id"), "STAFF_EDITOR"),
+        permissions.check(req, Permission.EDITORIAL_WRITE),
         "CREATE",
         k.table(),
         row.get("id"),
@@ -163,13 +164,13 @@ public class EditorialService {
 
   public Object versions(String key, long id, HttpServletRequest req) {
     var k = kind(key);
-    item(key, id, req, false, "STAFF_EDITOR", "STAFF_REVIEWER");
+    item(key, id, req, false, Permission.EDITORIAL_READ);
     return repository.findPageForVersions(Map.of("parent", id), pages.request(req), k);
   }
 
   public Map<String, Object> version(String key, long id, long version, HttpServletRequest req) {
     var k = kind(key);
-    item(key, id, req, false, "STAFF_EDITOR", "STAFF_REVIEWER");
+    item(key, id, req, false, Permission.EDITORIAL_READ);
     var row = findRecordsForVersion(Map.of("v", version, "id", id), k);
     row.putAll(children(k, version));
     return row;
@@ -225,7 +226,7 @@ public class EditorialService {
       Map<String, Object> body,
       HttpServletRequest req) {
     var k = kind(key);
-    var parent = item(key, id, req, true, "STAFF_EDITOR");
+    var parent = item(key, id, req, true, Permission.EDITORIAL_WRITE);
     Set<String> allowed = new HashSet<>(k.children());
     allowed.addAll(List.of((k.draft() + "," + k.optionalDraft()).split(",")));
     if (!allowed.containsAll(body.keySet())) throw ApiException.invalid("Unknown draft field.");
@@ -249,7 +250,7 @@ public class EditorialService {
     }
     putChildren(k, version, body, parent.get("campus_id"));
     audit.record(
-        permissions.check(req, parent.get("campus_id"), "STAFF_EDITOR"),
+        permissions.check(req, Permission.EDITORIAL_WRITE),
         "SAVE_DRAFT",
         k.versions(),
         version,
@@ -399,7 +400,7 @@ public class EditorialService {
 
   public Map<String, Object> publication(String key, long id, HttpServletRequest req) {
     var k = kind(key);
-    var parent = item(key, id, req, false, "STAFF_EDITOR", "STAFF_REVIEWER");
+    var parent = item(key, id, req, false, Permission.EDITORIAL_READ);
     var versions = findRecordsForPublication(Map.of("id", id), k);
     var result = new LinkedHashMap<String, Object>();
     result.put("version_id", versions.isEmpty() ? null : versions.getFirst().get("version_id"));
@@ -415,7 +416,7 @@ public class EditorialService {
     if (!body.containsKey("version_id"))
       throw ApiException.invalid("version_id is required (or null).");
     var k = kind(key);
-    var parent = item(key, id, req, true, "STAFF_REVIEWER");
+    var parent = item(key, id, req, true, Permission.EDITORIAL_REVIEW);
     match(expected, parent.get("publication_version"), "publication");
     Long v = body.get("version_id") == null ? null : Input.id(body.get("version_id"));
     if (v != null) {
@@ -427,11 +428,15 @@ public class EditorialService {
     applyRecordsForPublish(Map.of("id", id), k);
     if (v != null)
       applyRecordsForPublish2(
-          Map.of("u", permissions.check(req, parent.get("campus_id"), "STAFF_REVIEWER"), "id", v),
+          Map.of(
+              "u",
+              permissions.check(req, Permission.EDITORIAL_REVIEW),
+              "id",
+              v),
           k);
     applyRecordsForPublish3(Map.of("id", id), k);
     audit.record(
-        permissions.check(req, parent.get("campus_id"), "STAFF_REVIEWER"),
+        permissions.check(req, Permission.EDITORIAL_REVIEW),
         "PUBLISH",
         k.table(),
         id,

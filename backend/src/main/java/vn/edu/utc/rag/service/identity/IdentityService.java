@@ -114,6 +114,11 @@ public class IdentityService {
         views.project(
             users.findById(id).orElseThrow(ApiException::missing), "id,email,status,created_at");
     row.put("roles", roles.findRolesForUser(id));
+    row.put(
+        "permissions",
+        roles.findPermissionsForUser(id).stream()
+            .map(code -> Map.of("permission_code", code))
+            .toList());
     return row;
   }
 

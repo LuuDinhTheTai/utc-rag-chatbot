@@ -110,9 +110,8 @@ Cần kiểm tra end-to-end khi backend hoạt động: dữ liệu rỗng và n
 
 | Vai trò | Chức năng |
 | --- | --- |
-| `STAFF_EDITOR` | Tạo mục và tạo/sửa bản nháp thuộc cơ sở được giao; tải PDF. Quyền toàn trường mới được tạo ngành trong danh mục chung. |
-| `STAFF_REVIEWER` | Đọc bản nháp, kiểm tra nguồn, duyệt/xuất bản, gỡ bản công khai và thu hồi nguồn theo cơ sở. |
-| `TECH_OPERATOR` toàn trường | Xem nguồn đã cấu hình, tạo tác vụ, xem lịch sử và theo dõi crawler. |
+| `EDITOR` | Tạo mục và tạo/sửa bản nháp; tải PDF. Có thể tạo ngành trong danh mục chung. |
+| `LECTURER` | Đọc bản nháp, kiểm tra nguồn, duyệt/xuất bản, gỡ bản công khai và thu hồi nguồn. |
 | `ADMIN` toàn trường | Tìm tài khoản, khóa/mở khóa, xem/cấp/thu hồi vai trò và phạm vi. Không tự có quyền biên tập/duyệt. |
 
 Backend vẫn là nơi thực thi quyền. Khi phiên hết hạn hoặc quyền bị thu hồi, request bị từ chối và giao diện riêng tư được gỡ. Với thay đổi quyền/trạng thái của chính tài khoản đang dùng, frontend chủ động kết thúc phần hiển thị phiên cũ sau khi API thành công.
@@ -138,7 +137,7 @@ Phiên bản `INDEXING` được đọc trạng thái mỗi 5 giây. Khi rời t
 
 ### Tài khoản và vận hành
 
-- Tài khoản: tìm email/trạng thái, xem thông tin và vai trò có phân trang, khóa/mở khóa, cấp/thu hồi vai trò kèm phạm vi. `STUDENT`, `ADMIN`, `TECH_OPERATOR` chỉ cấp toàn trường. Các thay đổi có xác nhận; backend bảo vệ quản trị viên toàn trường cuối cùng.
+- Tài khoản: tìm email/trạng thái, xem thông tin và vai trò có phân trang, khóa/mở khóa, cấp/thu hồi vai trò toàn hệ thống. Các thay đổi có xác nhận; backend bảo vệ quản trị viên toàn trường cuối cùng.
 - Crawler: liệt kê nguồn cấu hình sẵn, chỉ bật chạy cho nguồn `enabled`, tạo job thật và theo dõi. Nếu POST trả `409` kèm `job_id`, mở job hiện có thay vì tạo lại. Polling 5 giây chỉ khi `PENDING`/`RUNNING`, dừng khi lỗi hoặc kết thúc. Có lọc lịch sử theo nguồn/trạng thái và làm mới thủ công. Không hiển thị claim token hoặc thông tin khóa nội bộ.
 
 ### API đã nối

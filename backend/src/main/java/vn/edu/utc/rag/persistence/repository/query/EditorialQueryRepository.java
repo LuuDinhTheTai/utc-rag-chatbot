@@ -5,7 +5,6 @@ import java.util.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.domain.editorial.EditorialKind;
-import vn.edu.utc.rag.persistence.query.CampusScope;
 import vn.edu.utc.rag.persistence.query.QueryPage;
 import vn.edu.utc.rag.persistence.query.QueryPages;
 
@@ -20,7 +19,7 @@ public class EditorialQueryRepository {
   private final QueryPages queryPages;
 
   public Map<String, Object> findPageForList(
-      Map<String, ?> input, QueryPage req, EditorialKind k, CampusScope scope) {
+      Map<String, ?> input, QueryPage req, EditorialKind k) {
     Map<String, Object> parameters = new HashMap<>(input);
     String filter =
         QueryPages.filters(
@@ -34,8 +33,7 @@ public class EditorialQueryRepository {
     return queryPages.page(
         "SELECT t.*,c.code AS campus_code FROM "
             + k.table()
-            + " t JOIN campuses c ON c.id=t.campus_id WHERE "
-            + scope.predicate("t.campus_id")
+            + " t JOIN campuses c ON c.id=t.campus_id WHERE true"
             + filter,
         parameters,
         req,

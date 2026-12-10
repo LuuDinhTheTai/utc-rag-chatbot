@@ -6,9 +6,8 @@ SET status = 'ACTIVE',
     auth_epoch = u.auth_epoch + 1
 FROM (VALUES
     ('STUDENT'),
-    ('STAFF_EDITOR'),
-    ('STAFF_REVIEWER'),
-    ('TECH_OPERATOR'),
+    ('LECTURER'),
+    ('EDITOR'),
     ('ADMIN')
 ) AS demo(role_code)
 WHERE u.email = 'seed-' || lower(demo.role_code) || '@example.invalid'

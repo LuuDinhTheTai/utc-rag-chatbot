@@ -40,9 +40,7 @@ public class AdminQueryRepository {
   public Map<String, Object> findPageForRoles(Map<String, ?> input, QueryPage req) {
     Map<String, Object> parameters = new HashMap<>(input);
     return queryPages.page(
-        "SELECT r.id,r.role_code,c.code AS campus_code,r.assigned_at FROM role_assignments r LEFT"
-            + " JOIN campuses c ON c.id=r.campus_id WHERE r.user_id=:u"
-            + QueryPages.filters(req, parameters, Map.of("campus_code", "c.code")),
+        "SELECT id,role_code,assigned_at FROM role_assignments WHERE user_id=:u",
         parameters,
         req,
         "id:bigint:asc");

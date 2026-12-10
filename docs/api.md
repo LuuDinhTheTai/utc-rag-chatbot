@@ -34,12 +34,11 @@ Hợp đồng cho sáu nhóm chức năng, dựa trên ERD v2 và kiến trúc D
 
 | Vai trò | Phạm vi và quyền |
 |---|---|
-| Khách | Xem dữ liệu công khai, gửi chat và phản hồi, làm trắc nghiệm tạm, quy đổi điểm. |
+| `GUEST` | Xem dữ liệu công khai, gửi chat và phản hồi, làm trắc nghiệm tạm, quy đổi điểm. |
 | `STUDENT` | Có quyền công khai và quản lý lịch sử, kết quả trắc nghiệm của chính tài khoản. |
-| `STAFF_EDITOR` | Tạo và sửa bản nháp, nộp tài liệu theo cơ sở được giao. Danh mục ngành yêu cầu quyền toàn trường. |
-| `STAFF_REVIEWER` | Đọc bản nháp, xác minh, xuất bản và thu hồi trong phạm vi cơ sở được giao. |
-| `TECH_OPERATOR` | Theo dõi và tạo tác vụ đồng bộ từ nguồn đã cấu hình. Quyền vận hành cấp toàn trường. |
-| `ADMIN` | Quản lý tài khoản và cấp quyền toàn trường. Cấp thêm vai trò biên tập hoặc duyệt riêng khi cần. |
+| `EDITOR` | Tạo và sửa bản nháp, nộp tài liệu và quản lý danh mục ngành. |
+| `LECTURER` | Đọc bản nháp, xác minh, xuất bản và thu hồi. |
+| `ADMIN` | Quản lý tài khoản, cấp vai trò và vận hành đồng bộ. Cấp thêm vai trò biên tập hoặc duyệt riêng khi cần. |
 
 ### Cơ chế phiên và CSRF
 
@@ -168,13 +167,13 @@ Các thao tác dùng chung:
 |---|---|---:|---|
 | GET | `{base}` | 200 | Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang. |
 | POST | `{base}` | 201 | EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt. |
-| GET | `{base}/{item_id}` | 200 | EDITOR hoặc REVIEWER xem mục và phiên bản đang công khai. |
-| GET | `{base}/{item_id}/versions` | 200 | EDITOR hoặc REVIEWER xem các bản theo trạng thái. Có phân trang. |
+| GET | `{base}/{item_id}` | 200 | EDITOR hoặc LECTURER xem mục và phiên bản đang công khai. |
+| GET | `{base}/{item_id}/versions` | 200 | EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang. |
 | POST | `{base}/{item_id}/versions` | 201 | EDITOR gửi bản nháp và nhận `Location`, `ETag`. |
-| GET | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR hoặc REVIEWER đọc bản chi tiết và `ETag`. |
+| GET | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR hoặc LECTURER đọc bản chi tiết và `ETag`. |
 | PUT | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR gửi toàn bộ nội dung nháp với `If-Match`. |
-| GET | `{base}/{item_id}/publication` | 200 | EDITOR hoặc REVIEWER đọc trạng thái công khai và `ETag`. |
-| PUT | `{base}/{item_id}/publication` | 200 | REVIEWER gửi `version_id` hoặc `null`, kèm `If-Match`. Backend đối chiếu nguồn và phạm vi trong cùng giao dịch. |
+| GET | `{base}/{item_id}/publication` | 200 | EDITOR hoặc LECTURER đọc trạng thái công khai và `ETag`. |
+| PUT | `{base}/{item_id}/publication` | 200 | LECTURER gửi `version_id` hoặc `null`, kèm `If-Match`. Backend đối chiếu nguồn trong cùng giao dịch. |
 
 ### 3.9. Quản lý tài liệu RAG
 
@@ -182,15 +181,15 @@ Tài liệu mới dùng `multipart/form-data` với PDF tối đa 20 MiB. Phiên
 
 | Method | Endpoint | Thành công | Mô tả / quyền |
 |---|---|---:|---|
-| POST | `/editorial/programs` | 201 | Tạo ngành hoặc chuyên ngành trong danh mục. `STAFF_EDITOR` theo cơ sở · Gửi `ProgramCreate` · Trả `Program`. |
-| GET | `/editorial/programs/{program_id}` | 200 | Xem ngành trong danh mục biên tập. EDITOR hoặc REVIEWER theo cơ sở · Trả `Program`. |
-| GET | `/editorial/documents` | 200 | Xem tài liệu theo phạm vi. EDITOR hoặc REVIEWER theo cơ sở · Trả `EditorialDocumentPage` · Lọc `campus_code`, `year`, `q`. |
-| POST | `/editorial/document-revisions` | 202 | Nộp PDF và tạo phiên bản tài liệu. `STAFF_EDITOR` theo cơ sở · Gửi `DocumentUpload` · Trả `DocumentRevision`. |
-| GET | `/editorial/document-revisions/{revision_id}` | 200 | Xem trạng thái xử lý tài liệu. EDITOR hoặc REVIEWER theo cơ sở · Trả `DocumentRevision`. |
-| GET | `/editorial/documents/{document_id}/revisions` | 200 | Xem lịch sử phiên bản của tài liệu. EDITOR hoặc REVIEWER theo cơ sở · Trả `DocumentRevisionPage` · Lọc `campus_code`, `year`, `status`. |
-| GET | `/editorial/documents/{document_id}/publication` | 200 | Xem bản tài liệu RAG đang công khai. EDITOR hoặc REVIEWER theo cơ sở · Trả `PublicationState`. |
-| PUT | `/editorial/documents/{document_id}/publication` | 200 | Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. `STAFF_REVIEWER` theo cơ sở · Gửi `PublicationChange` · Trả `PublicationState`. |
-| PUT | `/editorial/document-revisions/{revision_id}/revocation` | 200 | Thu hồi nguồn tài liệu đã xác minh. `STAFF_REVIEWER` theo cơ sở · Gửi `SourceRevocation` · Trả `DocumentRevision`. |
+| POST | `/editorial/programs` | 201 | Tạo ngành hoặc chuyên ngành trong danh mục. `EDITOR` · Gửi `ProgramCreate` · Trả `Program`. |
+| GET | `/editorial/programs/{program_id}` | 200 | Xem ngành trong danh mục biên tập. EDITOR hoặc LECTURER · Trả `Program`. |
+| GET | `/editorial/documents` | 200 | Xem tài liệu. EDITOR hoặc LECTURER · Trả `EditorialDocumentPage` · Lọc `campus_code`, `year`, `q`. |
+| POST | `/editorial/document-revisions` | 202 | Nộp PDF và tạo phiên bản tài liệu. `EDITOR` · Gửi `DocumentUpload` · Trả `DocumentRevision`. |
+| GET | `/editorial/document-revisions/{revision_id}` | 200 | Xem trạng thái xử lý tài liệu. EDITOR hoặc LECTURER · Trả `DocumentRevision`. |
+| GET | `/editorial/documents/{document_id}/revisions` | 200 | Xem lịch sử phiên bản của tài liệu. EDITOR hoặc LECTURER · Trả `DocumentRevisionPage` · Lọc `campus_code`, `year`, `status`. |
+| GET | `/editorial/documents/{document_id}/publication` | 200 | Xem bản tài liệu RAG đang công khai. EDITOR hoặc LECTURER · Trả `PublicationState`. |
+| PUT | `/editorial/documents/{document_id}/publication` | 200 | Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. `LECTURER` · Gửi `PublicationChange` · Trả `PublicationState`. |
+| PUT | `/editorial/document-revisions/{revision_id}/revocation` | 200 | Thu hồi nguồn tài liệu đã xác minh. `LECTURER` · Gửi `SourceRevocation` · Trả `DocumentRevision`. |
 
 ### 3.10. Vận hành crawler
 
@@ -198,10 +197,10 @@ Tạo job từ `source_id` trong danh mục nguồn đã cấu hình. POST trả
 
 | Method | Endpoint | Thành công | Mô tả / quyền |
 |---|---|---:|---|
-| GET | `/ops/crawl-sources` | 200 | Xem nguồn crawler đã cấu hình. `TECH_OPERATOR` theo phạm vi vận hành · Trả `CrawlSourcePage`. |
-| GET | `/ops/crawl-jobs` | 200 | Theo dõi tác vụ đồng bộ. `TECH_OPERATOR` theo phạm vi vận hành · Trả `CrawlJobPage` · Lọc `source_id`, `status`. |
-| POST | `/ops/crawl-jobs` | 202 | Yêu cầu chạy crawler cho nguồn có sẵn. `TECH_OPERATOR` theo phạm vi vận hành · Gửi `CrawlJobCreate` · Trả `CrawlJob`. |
-| GET | `/ops/crawl-jobs/{job_id}` | 200 | Xem trạng thái một tác vụ đồng bộ. `TECH_OPERATOR` theo phạm vi vận hành · Trả `CrawlJob`. |
+| GET | `/ops/crawl-sources` | 200 | Xem nguồn crawler đã cấu hình. `ADMIN` · Trả `CrawlSourcePage`. |
+| GET | `/ops/crawl-jobs` | 200 | Theo dõi tác vụ đồng bộ. `ADMIN` · Trả `CrawlJobPage` · Lọc `source_id`, `status`. |
+| POST | `/ops/crawl-jobs` | 202 | Yêu cầu chạy crawler cho nguồn có sẵn. `ADMIN` · Gửi `CrawlJobCreate` · Trả `CrawlJob`. |
+| GET | `/ops/crawl-jobs/{job_id}` | 200 | Xem trạng thái một tác vụ đồng bộ. `ADMIN` · Trả `CrawlJob`. |
 
 ### 3.11. Quản trị tài khoản
 
@@ -212,8 +211,8 @@ ADMIN toàn trường quản lý vai trò và tài khoản. Gán hoặc thu hồ
 | GET | `/admin/accounts` | 200 | Tra cứu tài khoản. ADMIN toàn trường · Trả `AccountPage` · Lọc `status`, `q`. |
 | GET | `/admin/accounts/{account_id}` | 200 | Xem tài khoản cần quản trị. ADMIN toàn trường · Trả `Account`. |
 | PATCH | `/admin/accounts/{account_id}` | 200 | Khóa hoặc mở tài khoản. ADMIN toàn trường · Gửi `AccountStatus` · Trả `Account`. |
-| GET | `/admin/accounts/{account_id}/role-assignments` | 200 | Xem vai trò được cấp. ADMIN toàn trường · Trả `RoleAssignmentPage` · Lọc `campus_code`. |
-| POST | `/admin/accounts/{account_id}/role-assignments` | 201 | Cấp vai trò và phạm vi. ADMIN toàn trường · Gửi `RoleAssignmentCreate` · Trả `RoleAssignment`. |
+| GET | `/admin/accounts/{account_id}/role-assignments` | 200 | Xem vai trò được cấp. ADMIN toàn trường · Trả `RoleAssignmentPage`. |
+| POST | `/admin/accounts/{account_id}/role-assignments` | 201 | Cấp vai trò. ADMIN toàn trường · Gửi `RoleAssignmentCreate` · Trả ID lượt gán. |
 | GET | `/admin/role-assignments/{assignment_id}` | 200 | Xem một quyền đã cấp. ADMIN toàn trường · Trả `RoleAssignment`. |
 | DELETE | `/admin/role-assignments/{assignment_id}` | 204 | Thu hồi quyền. ADMIN toàn trường. |
 
@@ -523,8 +522,8 @@ HTTP `422` · `application/problem+json`
 - Hội thoại của tài khoản khác trả `404`.
 - Phiên khách hết hạn trả `401` sau khi cookie mất hiệu lực.
 - Yêu cầu ghi với CSRF sai trả `403`.
-- `STAFF_EDITOR` thiếu quyền duyệt nhận `403`.
-- `STAFF_REVIEWER` ngoài cơ sở được giao nhận `404`.
+- `EDITOR` thiếu quyền duyệt nhận `403`.
+- Quyền biên tập và duyệt áp dụng cho dữ liệu của mọi cơ sở.
 - Phiên cũ mất hiệu lực sau khi thu hồi quyền hoặc khóa tài khoản.
 - Thu hồi nguồn làm mất khả dụng dữ liệu phụ thuộc ở cả API công khai, RAG và quy đổi điểm.
 - Hai bản công khai đồng thời phải bị chặn.

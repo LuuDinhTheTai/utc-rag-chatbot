@@ -25,9 +25,6 @@ public class RoleAssignmentsEntity {
   @Column(name = "role_code", columnDefinition = "text")
   private String roleCode;
 
-  @Column(name = "campus_id", columnDefinition = "smallint")
-  private Short campusId;
-
   @Column(name = "assigned_at", columnDefinition = "timestamptz")
   private Instant assignedAt;
 }

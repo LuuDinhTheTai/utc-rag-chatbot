@@ -6,7 +6,7 @@ DECLARE
     n integer;
 BEGIN
     SELECT count(*) INTO n FROM pg_tables WHERE schemaname = 'public';
-    IF n <> 48 THEN RAISE EXCEPTION 'Expected 48 tables, found %', n; END IF;
+    IF n <> 51 THEN RAISE EXCEPTION 'Expected 51 tables, found %', n; END IF;
     IF NOT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector') THEN
         RAISE EXCEPTION 'Missing vector extension';
     END IF;
@@ -24,10 +24,10 @@ DECLARE
     a uuid := '00000000-0000-0000-0000-000000000004';
 BEGIN
     INSERT INTO users VALUES (u, 'schema-test@example.invalid', 'test', 'test', 0, now());
-    INSERT INTO role_assignments VALUES (-9001, u, 'test', NULL, now());
+    INSERT INTO role_assignments VALUES (-9001, u, 'STUDENT', now());
     BEGIN
-        INSERT INTO role_assignments VALUES (-9002, u, 'test', NULL, now());
-        RAISE EXCEPTION 'Duplicate role with NULL campus was accepted';
+        INSERT INTO role_assignments VALUES (-9002, u, 'STUDENT', now());
+        RAISE EXCEPTION 'Duplicate user-role assignment was accepted';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
 

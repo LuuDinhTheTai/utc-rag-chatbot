@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.*;
 import org.springframework.web.multipart.MultipartFile;
 import vn.edu.utc.rag.common.http.EntityTags;
+import vn.edu.utc.rag.configuration.security.Permission;
 import vn.edu.utc.rag.configuration.security.Permissions;
 import vn.edu.utc.rag.configuration.security.RateLimits;
 import vn.edu.utc.rag.configuration.validation.Input;
@@ -22,7 +23,6 @@ import vn.edu.utc.rag.exception.ApiException;
 import vn.edu.utc.rag.integration.pdf.PdfInspector;
 import vn.edu.utc.rag.mapper.common.EntityMapper;
 import vn.edu.utc.rag.persistence.entity.DocumentRevisionsEntity;
-import vn.edu.utc.rag.persistence.query.CampusScope;
 import vn.edu.utc.rag.persistence.repository.CampusesRepository;
 import vn.edu.utc.rag.persistence.repository.DocumentChunksRepository;
 import vn.edu.utc.rag.persistence.repository.DocumentRevisionsRepository;
@@ -76,7 +76,7 @@ public class DocumentService {
 
   public Map<String, Object> revision(long id, HttpServletRequest req) {
     var row = findDocumentRevisionsForRevision(Map.of("id", id));
-    permissions.check(req, row.get("campus_id"), "STAFF_EDITOR", "STAFF_REVIEWER");
+    permissions.check(req, Permission.DOCUMENT_READ);
     row.remove("storage_key");
     return row;
   }
@@ -107,7 +107,7 @@ public class DocumentService {
       HttpServletRequest req) {
     Object campus =
         campusCode == null ? null : findCampusesForUpload(Map.of("code", campusCode)).get("id");
-    var actor = permissions.check(req, campus, "STAFF_EDITOR");
+    var actor = permissions.check(req, Permission.DOCUMENT_WRITE);
     limits.hit("upload:" + actor, 10, Duration.ofMinutes(1));
     official(url);
     if (title == null
@@ -160,22 +160,22 @@ public class DocumentService {
   }
 
   public Object documents(HttpServletRequest req) {
-    var scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
-    return repository.findPageForDocuments(Map.of(), pages.request(req), scope);
+    permissions.check(req, Permission.DOCUMENT_READ);
+    return repository.findPageForDocuments(Map.of(), pages.request(req));
   }
 
   public Object revisions(long document, HttpServletRequest req) {
-    CampusScope scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
+    permissions.check(req, Permission.DOCUMENT_READ);
     var args = new HashMap<String, Object>(Map.of("d", document));
-    repository.findRecordsForRevisions(args, scope);
-    return repository.findPageForRevisions(args, pages.request(req), scope);
+    repository.findRecordsForRevisions(args);
+    return repository.findPageForRevisions(args, pages.request(req));
   }
 
   public Map<String, Object> publication(long document, HttpServletRequest req) {
-    CampusScope scope = permissions.campusScope(req, "STAFF_EDITOR", "STAFF_REVIEWER");
-    repository.findRecordsForPublication(Map.of("d", document), scope);
+    permissions.check(req, Permission.DOCUMENT_READ);
+    repository.findRecordsForPublication(Map.of("d", document));
     var parent = findKnowledgeDocumentsForPublication(Map.of("id", document));
-    var rows = repository.findRecordsForPublication2(Map.of("d", document), scope);
+    var rows = repository.findRecordsForPublication2(Map.of("d", document));
     var result = new LinkedHashMap<String, Object>();
     result.put("version_id", rows.isEmpty() ? null : rows.getFirst().get("version_id"));
     result.put("published_at", rows.isEmpty() ? null : rows.getFirst().get("published_at"));
@@ -189,16 +189,13 @@ public class DocumentService {
     Input.only(b, "version_id");
     if (!b.containsKey("version_id"))
       throw ApiException.invalid("version_id is required (or null).");
+    UUID actor = permissions.check(req, Permission.DOCUMENT_REVIEW);
     var parent = findKnowledgeDocumentsForPublish(Map.of("id", document));
-    var active = findDocumentRevisionsForPublish(Map.of("d", document));
-    for (var a : active) permissions.check(req, a.get("campus_id"), "STAFF_REVIEWER");
     Map<String, Object> selected = null;
-    UUID actor;
     if (b.get("version_id") != null) {
       selected =
           findDocumentRevisionsForPublish2(
               Map.of("v", Input.id(b.get("version_id")), "d", document));
-      actor = permissions.check(req, selected.get("campus_id"), "STAFF_REVIEWER");
       official(selected.get("official_url").toString());
       if (selected.get("revoked_at") != null
           || !Set.of("PENDING", "PUBLISHED", "ARCHIVED").contains(selected.get("status")))
@@ -209,9 +206,6 @@ public class DocumentService {
         throw ApiException.conflict("No indexed chunks or incompatible embedding model.");
     } else {
       publication(document, req);
-      CampusScope scope = permissions.campusScope(req, "STAFF_REVIEWER");
-      var accessible = repository.findRecordsForPublish(Map.of("d", document), scope);
-      actor = permissions.check(req, accessible.get("campus_id"), "STAFF_REVIEWER");
     }
     EntityTags.match(expected, parent.get("publication_version"), "publication");
     applyDocumentRevisionsForPublish(Map.of("d", document));
@@ -227,7 +221,7 @@ public class DocumentService {
     Input.only(b, "reason");
     String reason = Input.text(b, "reason");
     var row = findDocumentRevisionsForRevoke(Map.of("id", id));
-    var actor = permissions.check(req, row.get("campus_id"), "STAFF_REVIEWER");
+    var actor = permissions.check(req, Permission.DOCUMENT_REVIEW);
     if (!Boolean.TRUE.equals(row.get("source_verified")))
       throw ApiException.conflict("Only verified sources may be revoked.");
     applyDocumentRevisionsForRevoke(Map.of("id", id, "reason", reason));
@@ -287,14 +281,6 @@ public class DocumentService {
     var result =
         knowledgeDocumentsJpa.findLockedById((Long) views.value(parameters, "id", Long.class));
     return result.map(e -> views.project(e, "*")).orElseThrow(ApiException::missing);
-  }
-
-  private List<Map<String, Object>> findDocumentRevisionsForPublish(Map<String, ?> parameters) {
-    var result =
-        documentRevisionsJpa.findAllByDocumentIdAndStatus(
-            (Long) views.value(parameters, "d", Long.class), "PUBLISHED");
-    var rows = result.stream().map(e -> views.project(e, "campus_id")).toList();
-    return rows;
   }
 
   private Map<String, Object> findDocumentRevisionsForPublish2(Map<String, ?> parameters) {

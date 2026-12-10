@@ -1,8 +1,11 @@
-export interface Role { role_code: string; campus_code: string | null }
-export function permitted(roles: Role[], role: string, campus?: string | null) {
-  return roles.some(item => item.role_code === role && (campus === undefined || item.campus_code === null || (campus !== null && item.campus_code === campus)));
+export interface PermissionGrant { permission_code: string }
+export function permitted(grants: PermissionGrant[], permission: string) {
+  return grants.some(grant => grant.permission_code === permission);
 }
-export const staffAccess = (roles: Role[]) => roles.some(role => ['STAFF_EDITOR', 'STAFF_REVIEWER'].includes(role.role_code)) || permitted(roles, 'ADMIN', null) || permitted(roles, 'TECH_OPERATOR', null);
+export const staffAccess = (grants: PermissionGrant[]) =>
+  permitted(grants, 'EDITORIAL_READ') || permitted(grants, 'DOCUMENT_READ') ||
+  permitted(grants, 'PROGRAM_READ') || permitted(grants, 'ACCOUNT_READ') ||
+  permitted(grants, 'INGESTION_OPERATE');
 export function officialUrl(url: string) {
   try { const u = new URL(url); return u.protocol === 'https:' && !u.username && !u.password && ['utc.edu.vn', 'utc2.edu.vn'].some(domain => u.hostname === domain || u.hostname.endsWith(`.${domain}`)); } catch { return false; }
 }
