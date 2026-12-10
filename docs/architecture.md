@@ -53,7 +53,7 @@ Chỉ frontend/backend publish cổng lên loopback `127.0.0.1` của host.
 | `POSTGRES_HOST`, `POSTGRES_PORT` | Tools dùng `database`, `5432` |
 | `BACKEND_PROXY_TARGET` | Vite chuyển `/api` tới `http://backend:8080` |
 | `OLLAMA_BASE_URL` | Backend/tools dùng `http://ai:11434` |
-| `SLM_MODEL` | `qwen3:0.6b` |
+| `SLM_MODEL` | `qwen3.5:4b` |
 | `EMBEDDING_MODEL` | `embeddinggemma:300m-qat-q4_0` |
 | `EMBEDDING_DIMENSION` | Compose cố định 768 cho backend/tools |
 | `UTC_SOURCE_URL` | Website tuyển sinh UTC; chưa có truy cập |

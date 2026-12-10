@@ -22,8 +22,8 @@ public class ChatQueryRepository {
   public List<Map<String, Object>> findDocumentChunksForSend(Map<String, ?> parameters) {
     return query.list(
         "SELECT ch.id,ch.revision_id,left(ch.body,3000) AS"
-            + " body,ch.locator,r.title,r.official_url,r.admission_year FROM document_chunks"
-            + " ch JOIN document_revisions r ON r.id=ch.revision_id WHERE"
+            + " body,ch.locator,r.title,r.official_url,r.admission_year,c.code AS campus_code FROM document_chunks"
+            + " ch JOIN document_revisions r ON r.id=ch.revision_id LEFT JOIN campuses c ON c.id=r.campus_id WHERE"
             + " r.status='PUBLISHED' AND r.source_verified AND r.revoked_at IS NULL AND"
             + " (ch.embedding <=> CAST(:v AS vector))<0.6 ORDER BY ch.embedding <=> CAST(:v"
             + " AS vector),ch.id LIMIT 3",

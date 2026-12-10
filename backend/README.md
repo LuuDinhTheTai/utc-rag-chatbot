@@ -127,7 +127,7 @@ docker compose up -d database
 Get-Content -Raw database/init/003-api-state.sql | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 Get-Content -Raw database/init/004-public-views.sql | docker compose exec -T database sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 docker compose up -d --build backend frontend tools
-docker compose exec ai ollama pull qwen3:0.6b
+docker compose exec ai ollama pull qwen3.5:4b
 docker compose exec ai ollama pull embeddinggemma:300m-qat-q4_0
 ```
 

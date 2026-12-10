@@ -138,7 +138,20 @@ public class ChatService {
     }
     String context =
         chunks.stream()
-            .map(m -> "Nguồn: " + m.get("title") + "\n" + m.get("body"))
+            .map(
+                m -> """
+                    Tên tài liệu: %s
+                    URL nguồn: %s
+                    Năm tuyển sinh: %s
+                    Cơ sở: %s
+                    Trích đoạn:
+                    %s
+                    """.formatted(
+                        m.get("title"),
+                        Objects.toString(m.get("official_url"), "Chưa xác định"),
+                        Objects.toString(m.get("admission_year"), "Chưa xác định"),
+                        Objects.toString(m.get("campus_code"), "Chưa xác định"),
+                        m.get("body")))
             .collect(Collectors.joining("\n\n"));
     String answer =
         chunks.isEmpty()
