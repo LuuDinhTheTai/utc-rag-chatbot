@@ -189,6 +189,24 @@
   font-size: 11px;
 }
 
+.citation-locators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.citation-locator {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid #d2dfee;
+  border-radius: 999px;
+  background: #edf3fa;
+  color: #2c4a70;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .pending-turn {
   border-style: dashed;
 }

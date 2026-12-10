@@ -32,7 +32,7 @@ function Sources({ citations }: { citations: Citation[] }) {
         return <li key={key}>
           {href ? <a href={href} target="_blank" rel="noopener noreferrer">{title} ↗</a> : <span>{title}</span>}
           {citation.year && <span className="citation-year"> · {citation.year}</span>}
-          {Array.from(locators, locator => <p key={locator}>{locator}</p>)}
+          {locators.size > 0 && <div className="citation-locators">{Array.from(locators, locator => <span className="citation-locator" key={locator}>{locator}</span>)}</div>}
         </li>;
       })}
     </ol>
@@ -174,7 +174,7 @@ export default function Chat({ account, onLogin }: { account: Account | null; on
       </p>}
       <div ref={end}/>
     </div>{error && <div className="error" role="alert">{error}</div>}
-    <form className="composer" onSubmit={event => { event.preventDefault(); void send(); }}><label htmlFor="chat-question">Câu hỏi của bạn</label><textarea ref={questionInput} id="chat-question" aria-describedby="chat-character-count" placeholder="Nhập câu hỏi về UTC…" rows={3} maxLength={4000} value={draft} disabled={busy || loading || !!pending || !!loadError} onChange={event => setDraft(event.target.value)}/><div><span id="chat-character-count">{draft.length.toLocaleString('vi-VN')} / 4.000 ký tự</span><button className="primary" disabled={busy || loading || !!pending || !!loadError || !draft.trim()}>Gửi câu hỏi →</button></div></form>
+    <form className="composer" onSubmit={event => { event.preventDefault(); void send(); }}><label htmlFor="chat-question">Câu hỏi của bạn</label><textarea ref={questionInput} id="chat-question" aria-describedby="chat-character-count" placeholder="Nhập câu hỏi về UTC… (Enter để gửi, Shift+Enter xuống dòng)" rows={3} maxLength={4000} value={draft} disabled={busy || loading || !!pending || !!loadError} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }}/><div><span id="chat-character-count">{draft.length.toLocaleString('vi-VN')} / 4.000 ký tự</span><button className="primary" disabled={busy || loading || !!pending || !!loadError || !draft.trim()}>Gửi câu hỏi →</button></div></form>
     <p className="chat-footnote">Đối chiếu nguồn trích dẫn và thông báo chính thức trước khi quyết định.</p>
   </section></div>;
 }
