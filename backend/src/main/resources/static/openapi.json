@@ -8379,7 +8379,8 @@
             "enum": [
               "SUM",
               "WEIGHTED_SUM",
-              "SUM_BANDS"
+              "SUM_BANDS",
+              "LINEAR_INTERPOLATION"
             ]
           },
           "formula_config": {

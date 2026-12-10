@@ -54,9 +54,13 @@ public class ScoringService {
       throw new ApiException(409, "RULE_VERSION_CHANGED", "Reload the current score form.");
     findDocumentRevisionsForCalculate(Map.of("id", Input.id(rule.get("source_revision_id"))));
     String formula = rule.get("formula_key").toString();
-    if (!Set.of("SUM", "WEIGHTED_SUM", "SUM_BANDS").contains(formula))
+    boolean interpolate = formula.equals("LINEAR_INTERPOLATION");
+    if (!interpolate && !Set.of("SUM", "WEIGHTED_SUM", "SUM_BANDS").contains(formula))
       throw ApiException.invalid(
           "Unsupported formula_key. Only reviewed supported formulas can run.");
+    boolean comparePrevious = Boolean.TRUE.equals(b.get("compare_previous_year"));
+    if (interpolate && comparePrevious)
+      throw ApiException.invalid("This conversion is specific to the published admissions year.");
     var config = (Map<String, Object>) rule.get("formula_config");
     Object weightsRaw = config.getOrDefault("weights", Map.of());
     if (!(weightsRaw instanceof Map<?, ?> weights))
@@ -93,7 +97,10 @@ public class ScoringService {
       }
       var bands = findScoreRuleBandsForCalculate(Map.of("id", Input.id(definition.get("id"))));
       BigDecimal converted = value;
-      if (!bands.isEmpty() || choice || formula.equals("SUM_BANDS")) {
+      if (interpolate) {
+        if (!numeric) throw ApiException.invalid("This conversion requires a numeric score.");
+        converted = interpolate(value, bands);
+      } else if (!bands.isEmpty() || choice || formula.equals("SUM_BANDS")) {
         var matches =
             bands.stream()
                 .filter(
@@ -137,7 +144,7 @@ public class ScoringService {
     if (scale < 0 || scale > 8) throw ApiException.invalid("Invalid rounding precision.");
     total = total.setScale(scale, RoundingMode.HALF_UP);
     Object comparison = null;
-    if (Boolean.TRUE.equals(b.get("compare_previous_year"))) comparison = compare(b, rule, total);
+    if (comparePrevious) comparison = compare(b, rule, total);
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("rule_version_id", Long.toString(version));
     result.put("total", total);
@@ -147,6 +154,29 @@ public class ScoringService {
     result.put("source", rule.get("source"));
     result.put("disclaimer", "Kết quả chỉ để tham khảo, không bảo đảm trúng tuyển.");
     return result;
+  }
+
+  private BigDecimal interpolate(BigDecimal score, List<Map<String, Object>> bands) {
+    var anchors = new TreeMap<BigDecimal, BigDecimal>();
+    for (var band : bands) {
+      if (band.get("lower_bound") == null || band.get("match_code") != null
+          || band.get("upper_bound") != null)
+        throw ApiException.invalid("Invalid interpolation anchor.");
+      var input = new BigDecimal(band.get("lower_bound").toString());
+      var output = new BigDecimal(band.get("converted_value").toString());
+      if (anchors.putIfAbsent(input, output) != null)
+        throw ApiException.invalid("Duplicate interpolation anchor.");
+    }
+    if (anchors.size() < 2) throw ApiException.invalid("At least two conversion anchors are required.");
+    var lower = anchors.floorEntry(score);
+    var upper = anchors.ceilingEntry(score);
+    if (lower == null || upper == null)
+      throw ApiException.invalid("Score is outside the published conversion table.");
+    if (lower.getKey().compareTo(upper.getKey()) == 0) return lower.getValue();
+
+    return lower.getValue().add(score.subtract(lower.getKey())
+        .multiply(upper.getValue().subtract(lower.getValue()))
+        .divide(upper.getKey().subtract(lower.getKey()), MathContext.DECIMAL128));
   }
 
   private Object compare(Map<String, Object> b, Map<String, Object> rule, BigDecimal total) {

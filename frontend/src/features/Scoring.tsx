@@ -5,7 +5,7 @@ import { ListStatus, Notice, SourceNote, useAction, useResource, value, type Row
 import { scoreInputs, type ScoreInput } from './score-model';
 
 interface Rule extends Row { method_code: string; output_scale_code: string }
-interface Form { id: string; version_id: string; output_scale_code: string; source: Source; inputs: ScoreInput[] }
+interface Form { id: string; version_id: string; formula_key: string; output_scale_code: string; source: Source; inputs: ScoreInput[] }
 interface Calculation { total: string; scale_code: string; parts: { label: string; score: string }[]; comparison: { status: string; cutoff?: string; difference?: string; reason?: string } | null; source: Source; disclaimer: string }
 export default function Scoring({ scope }: { scope: Scope }) {
   const rules = usePage<Rule>(`/score-rules?${query(scope)}`, !!scope.campus_code && !!scope.year);
@@ -25,6 +25,7 @@ function Calculator({ form, rule, scope, reload }: { form: Form; rule: Rule; sco
   const [result, setResult] = useState<Calculation | null>(null);
   const [stale, setStale] = useState(false);
   const action = useAction();
+  const interpolated = form.formula_key === "LINEAR_INTERPOLATION";
   async function calculate(signal: AbortSignal) {
     setResult(null);
     if (!form.inputs.length) throw new Error('Biểu mẫu chưa có trường nhập điểm.');
@@ -36,11 +37,12 @@ function Calculator({ form, rule, scope, reload }: { form: Form; rule: Rule; sco
     } catch (error) { if (error instanceof ApiError && error.code === 'RULE_VERSION_CHANGED') { setStale(true); throw new Error('Quy tắc đã có phiên bản mới. Hãy tải lại biểu mẫu và nhập lại điểm.'); } throw error; }
   }
   return <><div className="scope-banner"><strong>Phương thức {rule.method_code}</strong><span>{scope.campus_code} · {scope.year} · Thang {form.output_scale_code}</span></div><SourceNote source={form.source}/>
+    {interpolated && <p className="feature-hint">Kết quả là điểm tương đương trên thang THPT năm {scope.year}. Biểu mẫu áp dụng trong khoảng điểm UTC công bố.</p>}
     <form onSubmit={event => { event.preventDefault(); void action.run(calculate); }}><fieldset className="feature-fieldset" disabled={action.busy || stale}><div className="input-grid">{form.inputs.map(input => <label key={input.id}>{input.label}{input.is_required ? ' *' : ''}{input.choices.length ? <select required={input.is_required} value={values[input.input_code] ?? ''} onChange={event => { setValues({ ...values, [input.input_code]: event.target.value }); setResult(null); }}><option value="">Chọn giá trị</option>{input.choices.map(choice => <option key={choice.match_code} value={choice.match_code}>{choice.match_code}</option>)}</select> : <input type="number" step="any" min={input.min_value ?? undefined} max={input.max_value ?? undefined} required={input.is_required} value={values[input.input_code] ?? ''} onChange={event => { setValues({ ...values, [input.input_code]: event.target.value }); setResult(null); }}/>}<small>{input.min_value != null && `Tối thiểu ${input.min_value}`}{input.max_value != null && ` · Tối đa ${input.max_value}`}</small></label>)}</div>
-    <label className="checkbox-label"><input type="checkbox" checked={comparison} onChange={event => { setComparison(event.target.checked); setTarget({ option: '', combination: '' }); setResult(null); }}/>So sánh với điểm chuẩn năm liền trước</label>
+    {!interpolated && <label className="checkbox-label"><input type="checkbox" checked={comparison} onChange={event => { setComparison(event.target.checked); setTarget({ option: '', combination: '' }); setResult(null); }}/>So sánh với điểm chuẩn năm liền trước</label>}
     {comparison && <CompareTarget scope={scope} method={rule.method_code} onChange={(option, combination) => { setTarget({ option, combination }); setResult(null); }}/>}<button className="primary" disabled={!form.inputs.length}>{action.busy ? 'Đang tính…' : 'Tính điểm tham khảo'}</button></fieldset></form>
     <Notice error={action.error}/>{stale && <button className="secondary" onClick={reload}>Tải biểu mẫu mới</button>}
-    {result && <section className="score-result" aria-live="polite"><span>KẾT QUẢ QUY ĐỔI</span><strong className="score-total">{result.total}<small>Thang {result.scale_code}</small></strong><dl className="detail-fields">{result.parts.map((part, i) => <div key={i}><dt>{part.label}</dt><dd>{part.score}</dd></div>)}</dl>{result.comparison && (result.comparison.status === 'COMPARED' ? <p>Điểm chuẩn năm trước: <strong>{result.comparison.cutoff}</strong> · Chênh lệch: <strong>{result.comparison.difference}</strong></p> : <p>Không có một mốc điểm chuẩn tương thích duy nhất để so sánh.</p>)}<p>{result.disclaimer}</p><SourceNote source={result.source}/></section>}
+    {result && <section className="score-result" aria-live="polite"><span>KẾT QUẢ QUY ĐỔI</span><strong className="score-total">{result.total}<small>Thang {result.scale_code}</small></strong>{!interpolated && <dl className="detail-fields">{result.parts.map((part, i) => <div key={i}><dt>{part.label}</dt><dd>{part.score}</dd></div>)}</dl>}{result.comparison && (result.comparison.status === 'COMPARED' ? <p>Điểm chuẩn năm trước: <strong>{result.comparison.cutoff}</strong> · Chênh lệch: <strong>{result.comparison.difference}</strong></p> : <p>Không có một mốc điểm chuẩn tương thích duy nhất để so sánh.</p>)}<p>{result.disclaimer}</p><SourceNote source={result.source}/></section>}
   </>;
 }
 function CompareTarget({ scope, method, onChange }: { scope: Scope; method: string; onChange: (option: string, combination: string) => void }) {
