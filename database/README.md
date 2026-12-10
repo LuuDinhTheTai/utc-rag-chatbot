@@ -18,6 +18,7 @@ Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md
 - `init/016-score-conversion-2026.sql`: lưu các mốc nội suy điểm học bạ, TSA, HSA và ĐGNL ĐHQG TP.HCM theo [thông báo UTC năm 2026](https://tuyensinh.utc.edu.vn/?q=node/27453). Dịch vụ `database-seed` chạy lại migration này an toàn sau seed 013.
 
 - `init/017-role-permission-inheritance.sql`: tạo view quyền hiệu lực theo thứ tự ADMIN → EDITOR → LECTURER → STUDENT.
+- `init/018-rag-pipeline-complete.sql`: bổ sung extension `unaccent`/`pg_trgm`, chỉ mục HNSW + GIN FTS cho Hybrid RAG, hàng đợi lập chỉ mục PDF tải lên và seed mặc định nguồn crawl + gợi ý chat.
 
 ## Volume mới
 
