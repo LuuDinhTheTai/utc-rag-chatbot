@@ -6,6 +6,9 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.*;
 import vn.edu.utc.rag.config.properties.OllamaProperties;
 import vn.edu.utc.rag.exception.ApiException;
@@ -73,5 +76,51 @@ class OllamaClientTest {
   void answerParsesTheOllamaResponse() throws Exception {
     var ai = client("{\"message\":{\"content\":\"Câu trả lời\"}}", 200, Duration.ofSeconds(1));
     assertThat(ai.answer("Q", "context")).isEqualTo("Câu trả lời");
+  }
+
+  @Test
+  void answerIncludesConversationHistoryInChatMessages() throws Exception {
+    AtomicReference<String> capturedBody = new AtomicReference<>();
+    server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext(
+        "/",
+        exchange -> {
+          try {
+            capturedBody.set(
+                new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] bytes =
+                "{\"message\":{\"content\":\"Học phí ngành 7480201 là 17-19 triệu/năm.\"}}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+          } finally {
+            exchange.close();
+          }
+        });
+    server.start();
+    var ai =
+        new OllamaClient(
+            new OllamaProperties(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "qwen3.5:4b",
+                "embeddinggemma:300m-qat-q4_0",
+                768,
+                Duration.ofSeconds(1),
+                Duration.ofSeconds(1)));
+
+    String reply =
+        ai.answer(
+            "Còn học phí thì sao?",
+            "[Nguồn 1]\nTrích đoạn:\nHọc phí 17-19 triệu/năm.",
+            List.of(
+                Map.of("role", "user", "content", "Ngành 7480201 lấy bao nhiêu chỉ tiêu?"),
+                Map.of("role", "assistant", "content", "Chỉ tiêu là 180.")));
+
+    assertThat(reply).contains("17-19");
+    assertThat(capturedBody.get())
+        .contains("Ngành 7480201 lấy bao nhiêu chỉ tiêu?")
+        .contains("Chỉ tiêu là 180.")
+        .contains("Còn học phí thì sao?");
   }
 }

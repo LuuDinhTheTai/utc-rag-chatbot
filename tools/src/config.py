@@ -169,6 +169,7 @@ class WorkerConfig:
     idle_poll_max_seconds: int = 30
     reclaim_interval_seconds: int = 60
     liveness_file: str = "/tmp/crawler-worker.alive"
+    upload_directory: str = "/app/uploads"
 
     def __post_init__(self):
         if self.lease_duration_seconds < 60:
@@ -276,6 +277,7 @@ class Config:
             idle_poll_max_seconds=_env_int("WORKER_IDLE_POLL_MAX_SECONDS", 30),
             reclaim_interval_seconds=_env_int("WORKER_RECLAIM_INTERVAL_SECONDS", 60),
             liveness_file=_env_str("WORKER_LIVENESS_FILE", "/tmp/crawler-worker.alive"),
+            upload_directory=_env_str("UPLOAD_DIRECTORY", "/app/uploads"),
         )
 
         scheduler = SchedulerConfig(

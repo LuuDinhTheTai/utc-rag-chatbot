@@ -23,6 +23,7 @@ from .job_context import JobContext, LeaseKeeper
 from .job_manager import JobManager, RetryPolicy
 from .revision_processor import RevisionProcessor
 from .source_registry import SourceRegistry
+from .upload_indexer import PERMANENT_UPLOAD_ERRORS, UploadRevisionIndexer
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +66,16 @@ class Worker:
             database=self.database,
             job_manager=self.job_manager,
             revision_processor=self.revision_processor,
+        )
+        self.upload_indexer = UploadRevisionIndexer(
+            database=self.database,
+            embedder=self.embedder,
+            embedding_model=config.ollama.embedding_model,
+            upload_directory=config.worker.upload_directory,
+            pdf_extractor=self.crawler.pdf_extractor,
+            chunker=self.chunker,
+            lease_duration_seconds=config.worker.lease_duration_seconds,
+            retry_policy=retry_policy,
         )
 
         if register_signals:
@@ -125,6 +136,13 @@ class Worker:
                             logger.warning("Reclaim pass failed: %s", e)
                         last_reclaim = now
 
+                    upload_rev = self.upload_indexer.claim_uploaded_revision()
+                    if upload_rev is not None:
+                        touch_liveness(self.config.worker.liveness_file)
+                        idle_count = 0
+                        self._process_upload_revision(upload_rev)
+                        continue
+
                     job = self.job_manager.claim_job()
                     touch_liveness(self.config.worker.liveness_file)
 
@@ -154,6 +172,56 @@ class Worker:
             logger.info("Worker shutting down...")
             self._cleanup()
             logger.info("Worker stopped")
+
+    def _process_upload_revision(self, revision: dict) -> None:
+        """Process a claimed staff-uploaded PDF revision with lease heartbeat."""
+        revision_id = revision["id"]
+        claim_token = revision["indexing_claim_token"]
+
+        logger.info(
+            "Indexing uploaded PDF revision %s (doc=%s, attempt=%s)",
+            revision_id,
+            revision.get("document_id"),
+            revision.get("indexing_attempts"),
+        )
+        ctx = JobContext(job_id=revision_id, claim_token=claim_token, stop_event=self._stop_event)
+
+        def on_beat() -> None:
+            touch_liveness(self.config.worker.liveness_file)
+
+        with LeaseKeeper(
+            heartbeat=self.upload_indexer.heartbeat,
+            context=ctx,
+            interval_seconds=self.config.worker.heartbeat_interval_seconds,
+            lease_duration_seconds=self.config.worker.lease_duration_seconds,
+            on_beat=on_beat,
+        ):
+            try:
+                self.upload_indexer.process_revision(revision, job_context=ctx)
+            except OwnershipLostError as e:
+                logger.error("Lost ownership of upload revision %s: %s", revision_id, e)
+            except ShutdownRequested:
+                logger.info("Shutdown requested during upload revision %s; releasing", revision_id)
+                try:
+                    self.upload_indexer.release_revision(revision_id, claim_token, reason="worker shutdown")
+                except OwnershipLostError:
+                    logger.warning("Could not release upload revision %s: ownership already lost", revision_id)
+                except Exception as release_err:
+                    logger.error("Failed to release upload revision %s: %s", revision_id, release_err)
+            except PERMANENT_UPLOAD_ERRORS as e:
+                logger.error("Upload revision %s failed permanently: %s", revision_id, e)
+                self._safe_fail_upload(revision_id, claim_token, str(e), retryable=False)
+            except Exception as e:
+                logger.error("Upload revision %s failed: %s", revision_id, e, exc_info=True)
+                self._safe_fail_upload(revision_id, claim_token, str(e), retryable=True)
+
+    def _safe_fail_upload(self, revision_id: int, claim_token, message: str, *, retryable: bool) -> None:
+        try:
+            self.upload_indexer.fail_revision(revision_id, claim_token, message, retryable=retryable)
+        except OwnershipLostError as e:
+            logger.warning("Skipping fail_revision for %s: ownership lost (%s)", revision_id, e)
+        except Exception as e:
+            logger.error("Failed to record failure for upload revision %s: %s", revision_id, e)
 
     def _process_job(self, job: dict) -> None:
         """Process a single claimed job with a time-based LeaseKeeper."""

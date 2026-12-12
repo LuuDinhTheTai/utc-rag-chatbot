@@ -8,7 +8,7 @@ paths not matched by ``excluded_path_patterns``.
 import logging
 import re
 from typing import List, Optional, Pattern, Set
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
@@ -105,7 +105,10 @@ class URLDiscovery:
             return False
 
         hostname = get_hostname(url)
-        path = urlparse(url).path
+        parsed = urlparse(url)
+        path = parsed.path or "/"
+        decoded_query = unquote(parsed.query) if parsed.query else ""
+        path_with_query = f"{path}?{decoded_query}" if decoded_query else path
 
         if self.same_domain_only and not is_same_domain(url, self.base_url):
             return False
@@ -114,11 +117,14 @@ class URLDiscovery:
             return False
 
         for pattern in self._compiled_excluded:
-            if pattern.search(path):
+            if pattern.search(path) or pattern.search(path_with_query):
                 return False
 
         if self._compiled_allowed:
-            if not any(pattern.search(path) for pattern in self._compiled_allowed):
+            if not any(
+                pattern.search(path) or pattern.search(path_with_query)
+                for pattern in self._compiled_allowed
+            ):
                 return False
 
         return True

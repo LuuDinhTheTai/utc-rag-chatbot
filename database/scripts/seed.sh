@@ -13,6 +13,16 @@ SELECT EXISTS (
 \if :needs_global_roles
     \i /seed/init/015-global-rbac.sql
 \endif
+SELECT NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'crawl_sources' AND column_name = 'crawl_interval_hours'
+) AS needs_crawler_schema \gset
+\if :needs_crawler_schema
+    \i /seed/init/005-crawler-complete.sql
+    \i /seed/init/007-scheduler-support.sql
+    \i /seed/init/009-scheduler-indexes.sql
+\endif
 SQL
 
 psql -X -v ON_ERROR_STOP=1 \
@@ -20,7 +30,8 @@ psql -X -v ON_ERROR_STOP=1 \
   -f /seed/init/012-seed-unipath-gha.sql \
   -f /seed/init/013-seed-utc-modules.sql \
   -f /seed/init/016-score-conversion-2026.sql \
-  -f /seed/init/017-role-permission-inheritance.sql
+  -f /seed/init/017-role-permission-inheritance.sql \
+  -f /seed/init/018-rag-pipeline-complete.sql
 
 if [ "${SEED_DEMO_ACCOUNTS:-false}" = true ]; then
   psql -X -v ON_ERROR_STOP=1 -f /seed/scripts/enable-demo-accounts.sql

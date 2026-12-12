@@ -7,6 +7,18 @@ import { CampusSelect, Confirm, RemoteStatus, confirmLeaveStaff, useDirty, useRe
 import Publication from './Publication';
 
 const indexing = (row: Row) => row.status === 'INDEXING';
+const REVISION_STATUS_LABELS: Record<string, string> = {
+  INDEXING: 'Đang lập chỉ mục',
+  PENDING: 'Chờ duyệt xuất bản',
+  PUBLISHED: 'Đã xuất bản',
+  ARCHIVED: 'Đã lưu trữ',
+  REVOKED: 'Đã thu hồi',
+  FAILED: 'Lập chỉ mục thất bại',
+};
+const statusLabel = (raw: unknown) => {
+  const key = value(raw);
+  return REVISION_STATUS_LABELS[key] ? `${REVISION_STATUS_LABELS[key]} (${key})` : key;
+};
 export default function Documents({ grants, campuses }: { grants: PermissionGrant[]; campuses: Campus[] }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const documents = usePage<Row>(`/editorial/documents?${query(filters)}`);
@@ -33,7 +45,7 @@ function DocumentDetail({ id, initialRevision, grants, campuses }: { id: string;
   const versions = usePage<Row>(`/editorial/documents/${id}/revisions?${query(filters)}`);
   const [selected, select] = useState(initialRevision ?? '');
   const [revision, revise] = useState(0);
-  return <><h3>Tài liệu {id}</h3><FilterForm fields={[["status", "Trạng thái"], ["campus_code", "Mã cơ sở"], ["year", "Năm"]]} onApply={setFilters}/>{versions.data.map(row => <div className="feature-row row-between" key={row.id}><div><h3>{value(row.title)}</h3><p>Phiên bản {row.id} · {value(row.status)} · {value(row.admission_year)} · {row.source_verified ? 'Nguồn đã xác minh' : 'Chưa xác minh'}</p></div><button className="secondary" onClick={() => select(row.id)}>Kiểm tra phiên bản</button></div>)}<ListStatus state={versions}/>{selected && <Revision key={`${selected}:${revision}`} id={selected} document={id} grants={grants} campuses={campuses} onChanged={() => { versions.reload(); revise(n => n + 1); }}/>}</>;
+  return <><h3>Tài liệu {id}</h3><FilterForm fields={[["status", "Trạng thái"], ["campus_code", "Mã cơ sở"], ["year", "Năm"]]} onApply={setFilters}/>{versions.data.map(row => <div className="feature-row row-between" key={row.id}><div><h3>{value(row.title)}</h3><p>Phiên bản {row.id} · {statusLabel(row.status)} · {value(row.admission_year)} · {row.source_verified ? 'Nguồn đã xác minh' : 'Chưa xác minh'}</p></div><button className="secondary" onClick={() => select(row.id)}>Kiểm tra phiên bản</button></div>)}<ListStatus state={versions}/>{selected && <Revision key={`${selected}:${revision}`} id={selected} document={id} grants={grants} campuses={campuses} onChanged={() => { versions.reload(); revise(n => n + 1); }}/>}</>;
 }
 function Revision({ id, document, grants, campuses, onChanged }: { id: string; document: string; grants: PermissionGrant[]; campuses: Campus[]; onChanged: () => void }) {
   const state = useRemote<Row>(`/editorial/document-revisions/${id}`, indexing);
@@ -41,7 +53,7 @@ function Revision({ id, document, grants, campuses, onChanged }: { id: string; d
   const row = state.data;
   const campus = row?.campus_id == null ? null : campuses.find(item => String(item.id) === String(row.campus_id))?.code;
   const canReview = !!row && permitted(grants, 'DOCUMENT_REVIEW');
-  return <section className="detail-box"><h2>Phiên bản tài liệu {id}</h2><RemoteStatus state={state}/>{row && <><Fields row={row} fields={[["title", "Tiêu đề"], ["status", "Trạng thái"], ["admission_year", "Năm"], ["updated_at", "Cập nhật"], ["revoked_at", "Thu hồi lúc"], ["revocation_reason", "Lý do thu hồi"]]}/><p>Phạm vi: {campus ?? (row.campus_id == null ? 'Toàn trường' : `Cơ sở ID ${value(row.campus_id)}`)} · {row.source_verified ? 'Nguồn đã xác minh' : 'Nguồn chưa xác minh'}</p>{safeUrl(row.official_url) && <a href={safeUrl(row.official_url)} target="_blank" rel="noopener noreferrer">Mở văn bản nguồn chính thức ↗</a>}{row.status === 'INDEXING' && <p role="status" className="feature-hint">Đang lập chỉ mục; trạng thái cập nhật mỗi 5 giây.</p>}<button className="text-button" onClick={state.reload}>Làm mới trạng thái</button>
+  return <section className="detail-box"><h2>Phiên bản tài liệu {id}</h2><RemoteStatus state={state}/>{row && <><Fields row={row} fields={[["title", "Tiêu đề"], ["status", "Trạng thái"], ["admission_year", "Năm"], ["updated_at", "Cập nhật"], ["revoked_at", "Thu hồi lúc"], ["revocation_reason", "Lý do thu hồi"]]}/><p>Phạm vi: {campus ?? (row.campus_id == null ? 'Toàn trường' : `Cơ sở ID ${value(row.campus_id)}`)} · {row.source_verified ? 'Nguồn đã xác minh' : 'Nguồn chưa xác minh'}</p>{safeUrl(row.official_url) && <a href={safeUrl(row.official_url)} target="_blank" rel="noopener noreferrer">Mở văn bản nguồn chính thức ↗</a>}{row.status === 'INDEXING' && <p role="status" className="feature-hint">Đang lập chỉ mục; trạng thái cập nhật mỗi 5 giây.</p>}{row.status === 'FAILED' && <div role="alert" className="error">Không thể lập chỉ mục tệp PDF này (có thể là tệp scan dạng ảnh không có lớp văn bản hoặc gặp lỗi xử lý). Vui lòng kiểm tra lại tệp nguồn và tải lên phiên bản PDF có văn bản.</div>}<button className="text-button" onClick={state.reload}>Làm mới trạng thái</button>
     <Publication path={`/editorial/documents/${document}/publication`} selected={id} canReview={canReview} allowPublish={!state.error && !row.revoked_at && ['PENDING', 'PUBLISHED', 'ARCHIVED'].includes(value(row.status))} onChanged={onChanged}/>
     {canReview && row.source_verified === true && !row.revoked_at && !revoking && <button className="secondary danger" onClick={() => setRevoking(true)}>Thu hồi nguồn đã xác minh</button>}
     {revoking && <Confirm title={`Thu hồi nguồn phiên bản ${id}?`} onCancel={() => setRevoking(false)} onConfirm={async signal => { if (!reason.trim()) throw new Error('Vui lòng nhập lý do thu hồi.'); await request(`/editorial/document-revisions/${id}/revocation`, { method: 'PUT', body: { reason: reason.trim() }, signal }); }} done={onChanged}><p>Nguồn bị thu hồi sẽ không còn được dùng cho dữ liệu công khai, RAG và quy đổi điểm. API hiện không có thao tác hoàn tác thu hồi.</p><label className="feature-label">Lý do<textarea value={reason} onChange={event => setReason(event.target.value)} required/></label></Confirm>}</>}

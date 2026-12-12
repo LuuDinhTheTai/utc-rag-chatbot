@@ -65,6 +65,36 @@ class TestHTMLExtractor:
         assert result["metadata"]["keywords"] == "test, keywords"
         assert result["metadata"]["author"] == "Test Author"
 
+    def test_strips_boilerplate_and_preserves_headings_and_tables(self):
+        html = """
+        <html>
+        <head><title>Đề án tuyển sinh UTC 2026</title></head>
+        <body>
+            <header><nav><a href="/">Trang chủ</a><a href="/login">Đăng nhập</a></nav></header>
+            <aside class="sidebar">Tin tức mới nhất không liên quan</aside>
+            <main class="region-content">
+                <h1>Thông tin tuyển sinh đại học chính quy 2026</h1>
+                <p>Trường Đại học Giao thông vận tải công bố chỉ tiêu tuyển sinh năm 2026 tại cơ sở Hà Nội (GHA).</p>
+                <h2>Bảng chỉ tiêu các ngành tiêu biểu</h2>
+                <table>
+                    <tr><th>Mã ngành</th><th>Tên ngành</th><th>Chỉ tiêu</th></tr>
+                    <tr><td>7480201</td><td>Công nghệ thông tin</td><td>180</td></tr>
+                    <tr><td>7480107</td><td>Trí tuệ nhân tạo</td><td>40</td></tr>
+                </table>
+            </main>
+            <footer>Bản quyền UTC 2026</footer>
+        </body>
+        </html>
+        """.encode("utf-8")
+        result = HTMLExtractor().extract(html, "https://tuyensinh.utc.edu.vn/?q=node/21694")
+        text = result["text"]
+        assert "# Thông tin tuyển sinh đại học chính quy 2026" in text
+        assert "## Bảng chỉ tiêu các ngành tiêu biểu" in text
+        assert "Mã ngành | Tên ngành | Chỉ tiêu" in text
+        assert "7480201 | Công nghệ thông tin | 180" in text
+        assert "Tin tức mới nhất không liên quan" not in text
+        assert "Bản quyền UTC 2026" not in text
+
 
 class TestPDFExtractor:
     @patch("src.extractors.pdf.pypdf.PdfReader")
@@ -197,3 +227,25 @@ class TestChunker:
         chunker = Chunker(min_chunk_size=10, target_chunk_size=50, max_chunk_size=100, overlap_size=0, max_input_chars=200)
         with pytest.raises(ContentTooLargeError, match="exceeds max_input_chars"):
             chunker.chunk_text("A" * 201)
+
+    def test_emits_page_and_section_locator_and_repeats_oversized_table_header(self):
+        chunker = Chunker(min_chunk_size=40, target_chunk_size=120, max_chunk_size=200, overlap_size=0)
+        table_rows = [
+            "Mã ngành | Tên ngành | Chỉ tiêu",
+            "7480201 | Công nghệ thông tin | 180",
+            "7480107 | Trí tuệ nhân tạo | 40",
+            "7480101 | Khoa học máy tính | 60",
+            "7520130 | Kỹ thuật ô tô | 180",
+            "7510605 | Logistics và quản lý chuỗi cung ứng | 65",
+        ]
+        text = "[Page 3]\n\n## Chỉ tiêu tuyển sinh 2026\n\n" + "\n".join(table_rows)
+        chunks = chunker.chunk_text(text)
+
+        assert len(chunks) >= 2
+        for c in chunks:
+            assert c["locator"] == "Trang 3 · Chỉ tiêu tuyển sinh 2026"
+            assert len(c["body"]) <= chunker.max_chunk_size
+        # Every split chunk of the oversized table retains the header row
+        table_chunks = [c for c in chunks if "748" in c["body"] or "752" in c["body"] or "751" in c["body"]]
+        assert len(table_chunks) >= 2
+        assert all("Mã ngành | Tên ngành | Chỉ tiêu" in c["body"] for c in table_chunks)

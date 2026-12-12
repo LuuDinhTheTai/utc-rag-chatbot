@@ -99,6 +99,9 @@ services:
       WORKER_IDLE_POLL_MAX_SECONDS: "30"
       WORKER_RECLAIM_INTERVAL_SECONDS: "60"
       WORKER_LIVENESS_FILE: /tmp/crawler-worker.alive
+      UPLOAD_DIRECTORY: /app/uploads
+    volumes:
+      - document_uploads:/app/uploads:ro
     depends_on:
       database:
         condition: service_healthy
