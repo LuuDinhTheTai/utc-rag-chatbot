@@ -1,11 +1,11 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { request, resetCsrf, ensureCsrf, ApiError } from '../src/client.ts';
+import { request, resetCsrf, ensureCsrf, ApiError, setAccessToken } from '../src/client.ts';
 
 const originalFetch = globalThis.fetch;
 const originalWindow = globalThis.window;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-beforeEach(() => { resetCsrf(); globalThis.window = new EventTarget(); });
+beforeEach(() => { setAccessToken(null); resetCsrf(); globalThis.window = new EventTarget(); });
 afterEach(() => { globalThis.fetch = originalFetch; globalThis.window = originalWindow; });
 
 test('concurrent writes share CSRF initialization and include cookie/header', async () => {
@@ -58,6 +58,7 @@ test('expired private requests notify session owner, invalid login does not', as
   globalThis.fetch = async url => url.endsWith('/auth/csrf') ? json({ token: 'a', header_name: 'X-CSRF-TOKEN' }) : json({ code: 'UNAUTHENTICATED' }, 401);
   await assert.rejects(request('/auth/sessions', { method: 'POST', body: {} }));
   assert.equal(expired, 0);
+  setAccessToken('sample-jwt');
   await assert.rejects(request('/me/conversations?limit=12'));
   assert.equal(expired, 1);
 });
@@ -79,4 +80,16 @@ test('aborted write is not sent after CSRF resolves', async () => {
     assert.fail('aborted request must not be sent');
   };
   await assert.rejects(request('/conversations', { method: 'POST', body: {}, signal: controller.signal }), { name: 'AbortError' });
+});
+
+test('JWT writes send a Bearer header without cookies or a CSRF request', async () => {
+  setAccessToken('sample-jwt');
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, '/api/v1/private');
+    assert.equal(options.headers.Authorization, 'Bearer sample-jwt');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.headers['X-CSRF-TOKEN'], undefined);
+    return new Response(null, { status: 204 });
+  };
+  await request('/private', { method: 'POST', body: {} });
 });

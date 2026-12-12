@@ -32,7 +32,14 @@ public class SecurityConfiguration {
         .httpBasic(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
         .requestCache(AbstractHttpConfigurer::disable)
-        .csrf(c -> c.csrfTokenRepository(csrf))
+        // Bearer requests without a guest session cookie carry no ambient credentials.
+        .csrf(c -> c.csrfTokenRepository(csrf).ignoringRequestMatchers(req -> {
+          String authorization = req.getHeader("Authorization");
+          return !java.util.Set.of("/api/v1/auth/accounts", "/api/v1/auth/sessions")
+                  .contains(req.getServletPath())
+              && req.getRequestedSessionId() == null && authorization != null
+              && authorization.startsWith("Bearer ");
+        }))
         .authorizeHttpRequests(
             a ->
                 a.requestMatchers(

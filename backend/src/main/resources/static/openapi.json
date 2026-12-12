@@ -44,7 +44,7 @@
     "/auth/accounts": {
       "post": {
         "operationId": "post_auth_accounts",
-        "summary": "Đăng ký tài khoản sinh viên. Phiên + CSRF · Gửi Credentials · Trả SessionAccount",
+        "summary": "Đăng ký tài khoản sinh viên. Phiên + CSRF · Gửi Credentials · Trả TokenResponse",
         "security": [
           {
             "sessionCookie": [],
@@ -58,7 +58,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionAccount"
+                  "$ref": "#/components/schemas/TokenResponse"
                 }
               }
             },
@@ -97,7 +97,7 @@
     "/auth/sessions": {
       "post": {
         "operationId": "post_auth_sessions",
-        "summary": "Đăng nhập. Phiên + CSRF · Gửi Credentials · Trả SessionAccount",
+        "summary": "Đăng nhập. Phiên + CSRF · Gửi Credentials · Trả TokenResponse",
         "security": [
           {
             "sessionCookie": [],
@@ -111,7 +111,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionAccount"
+                  "$ref": "#/components/schemas/TokenResponse"
                 }
               }
             }
@@ -143,12 +143,7 @@
       "delete": {
         "operationId": "delete_auth_sessions_current",
         "summary": "Đăng xuất. Tài khoản (chủ sở hữu)",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "204": {
@@ -171,11 +166,7 @@
       "get": {
         "operationId": "get_me",
         "summary": "Xem tài khoản và quyền hiện tại. Tài khoản (chủ sở hữu) · Trả SessionAccount",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "200": {
@@ -254,6 +245,7 @@
         "operationId": "post_conversations",
         "summary": "Tạo hội thoại mới. Phiên khách hoặc tài khoản (chủ sở hữu) · Gửi ConversationCreate · Trả Conversation",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -306,11 +298,7 @@
       "get": {
         "operationId": "get_me_conversations",
         "summary": "Tìm và xem lịch sử hội thoại. Tài khoản (chủ sở hữu) · Trả ConversationPage · Lọc q",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "q",
@@ -367,6 +355,7 @@
         "operationId": "get_conversations_conversation_id",
         "summary": "Mở hội thoại. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả Conversation",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -409,6 +398,7 @@
         "operationId": "delete_conversations_conversation_id",
         "summary": "Xóa hội thoại. Phiên khách hoặc tài khoản (chủ sở hữu)",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -447,6 +437,7 @@
         "operationId": "get_conversations_conversation_id_messages",
         "summary": "Xem tin nhắn và trích dẫn. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả MessagePage",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -506,6 +497,7 @@
         "operationId": "post_conversations_conversation_id_messages",
         "summary": "Gửi câu hỏi và nhận câu trả lời. Phiên khách hoặc tài khoản (chủ sở hữu) · Gửi ChatMessageCreate · Trả ChatTurn",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -579,6 +571,7 @@
         "operationId": "get_conversations_conversation_id_messages_message_id",
         "summary": "Xem một tin nhắn. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả Message",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -632,6 +625,7 @@
         "operationId": "put_conversations_conversation_id_messages_message_id_feedback",
         "summary": "Ghi hoặc sửa đánh giá câu trả lời. Phiên khách hoặc tài khoản (chủ sở hữu) · Gửi Feedback",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -1582,6 +1576,7 @@
         "operationId": "post_personality_attempts",
         "summary": "Bắt đầu một lần trắc nghiệm. Phiên khách hoặc tài khoản (chủ sở hữu) · Gửi AttemptCreate · Trả Attempt",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -1635,6 +1630,7 @@
         "operationId": "get_personality_attempts_attempt_id",
         "summary": "Xem trạng thái lần làm. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả Attempt",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -1679,6 +1675,7 @@
         "operationId": "get_personality_attempts_attempt_id_questions",
         "summary": "Tải câu hỏi theo phiên bản đã gắn với lần làm. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả QuestionPage",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -1740,6 +1737,7 @@
         "operationId": "put_personality_attempts_attempt_id_answers",
         "summary": "Lưu toàn bộ đáp án tạm thời. Phiên khách hoặc tài khoản (chủ sở hữu) · Gửi AttemptAnswers",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -1788,6 +1786,7 @@
         "operationId": "post_personality_attempts_attempt_id_result",
         "summary": "Chấm điểm và tạo kết quả. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả PersonalityResult",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -1839,6 +1838,7 @@
         "operationId": "get_personality_attempts_attempt_id_result",
         "summary": "Xem kết quả trắc nghiệm. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả PersonalityResult",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -1883,6 +1883,7 @@
         "operationId": "get_personality_attempts_attempt_id_recommendations",
         "summary": "Xem ngành gợi ý và lý do. Phiên khách hoặc tài khoản (chủ sở hữu) · Trả RecommendationPage",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -1943,12 +1944,7 @@
       "put": {
         "operationId": "put_personality_attempts_attempt_id_saved_result",
         "summary": "Lưu kết quả đã hoàn tất vào tài khoản. Tài khoản (chủ sở hữu)",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "attempt_id",
@@ -1981,11 +1977,7 @@
       "get": {
         "operationId": "get_me_personality_results",
         "summary": "Xem lịch sử kết quả đã lưu. Tài khoản (chủ sở hữu) · Trả PersonalityResultPage",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -2034,6 +2026,7 @@
         "operationId": "get_personality_attempts_attempt_id_report",
         "summary": "Xuất PDF kết quả đã lưu. Tài khoản (chủ sở hữu) · Trả tệp PDF",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": []
           }
@@ -2191,6 +2184,7 @@
         "operationId": "post_score_calculations",
         "summary": "Tính điểm và đối chiếu điểm chuẩn khi yêu cầu. Công khai · Gửi ScoreCalculation · Trả ScoreCalculationResult",
         "security": [
+          { "bearerAuth": [] },
           {
             "sessionCookie": [],
             "csrfHeader": []
@@ -2660,11 +2654,7 @@
       "get": {
         "operationId": "get_editorial_admission_cycles",
         "summary": "Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -2711,12 +2701,7 @@
       "post": {
         "operationId": "post_editorial_admission_cycles",
         "summary": "EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -2765,11 +2750,7 @@
       "get": {
         "operationId": "get_editorial_program_offerings",
         "summary": "Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -2816,12 +2797,7 @@
       "post": {
         "operationId": "post_editorial_program_offerings",
         "summary": "EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -2870,11 +2846,7 @@
       "get": {
         "operationId": "get_editorial_guide_items",
         "summary": "Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -2921,12 +2893,7 @@
       "post": {
         "operationId": "post_editorial_guide_items",
         "summary": "EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -2975,11 +2942,7 @@
       "get": {
         "operationId": "get_editorial_financial_policies",
         "summary": "Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -3026,12 +2989,7 @@
       "post": {
         "operationId": "post_editorial_financial_policies",
         "summary": "EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -3080,11 +3038,7 @@
       "get": {
         "operationId": "get_editorial_score_rules",
         "summary": "Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -3131,12 +3085,7 @@
       "post": {
         "operationId": "post_editorial_score_rules",
         "summary": "EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -3185,11 +3134,7 @@
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id",
         "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3230,11 +3175,7 @@
       "get": {
         "operationId": "get_editorial_program_offerings_item_id",
         "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3275,11 +3216,7 @@
       "get": {
         "operationId": "get_editorial_guide_items_item_id",
         "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3320,11 +3257,7 @@
       "get": {
         "operationId": "get_editorial_financial_policies_item_id",
         "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3365,11 +3298,7 @@
       "get": {
         "operationId": "get_editorial_score_rules_item_id",
         "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3410,11 +3339,7 @@
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions",
         "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3470,12 +3395,7 @@
       "post": {
         "operationId": "post_editorial_admission_cycles_item_id_versions",
         "summary": "EDITOR gửi bản nháp và nhận Location, ETag.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3539,11 +3459,7 @@
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions",
         "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3599,12 +3515,7 @@
       "post": {
         "operationId": "post_editorial_program_offerings_item_id_versions",
         "summary": "EDITOR gửi bản nháp và nhận Location, ETag.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3668,11 +3579,7 @@
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions",
         "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3728,12 +3635,7 @@
       "post": {
         "operationId": "post_editorial_guide_items_item_id_versions",
         "summary": "EDITOR gửi bản nháp và nhận Location, ETag.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3797,11 +3699,7 @@
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions",
         "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3857,12 +3755,7 @@
       "post": {
         "operationId": "post_editorial_financial_policies_item_id_versions",
         "summary": "EDITOR gửi bản nháp và nhận Location, ETag.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3926,11 +3819,7 @@
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions",
         "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -3986,12 +3875,7 @@
       "post": {
         "operationId": "post_editorial_score_rules_item_id_versions",
         "summary": "EDITOR gửi bản nháp và nhận Location, ETag.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4055,11 +3939,7 @@
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions_version_id",
         "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4114,12 +3994,7 @@
       "put": {
         "operationId": "put_editorial_admission_cycles_item_id_versions_version_id",
         "summary": "EDITOR gửi toàn bộ nội dung nháp với If-Match.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4194,11 +4069,7 @@
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions_version_id",
         "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4253,12 +4124,7 @@
       "put": {
         "operationId": "put_editorial_program_offerings_item_id_versions_version_id",
         "summary": "EDITOR gửi toàn bộ nội dung nháp với If-Match.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4333,11 +4199,7 @@
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions_version_id",
         "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4392,12 +4254,7 @@
       "put": {
         "operationId": "put_editorial_guide_items_item_id_versions_version_id",
         "summary": "EDITOR gửi toàn bộ nội dung nháp với If-Match.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4472,11 +4329,7 @@
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions_version_id",
         "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4531,12 +4384,7 @@
       "put": {
         "operationId": "put_editorial_financial_policies_item_id_versions_version_id",
         "summary": "EDITOR gửi toàn bộ nội dung nháp với If-Match.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4611,11 +4459,7 @@
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions_version_id",
         "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4670,12 +4514,7 @@
       "put": {
         "operationId": "put_editorial_score_rules_item_id_versions_version_id",
         "summary": "EDITOR gửi toàn bộ nội dung nháp với If-Match.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4750,11 +4589,7 @@
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_publication",
         "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4799,12 +4634,7 @@
       "put": {
         "operationId": "put_editorial_admission_cycles_item_id_publication",
         "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4869,11 +4699,7 @@
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_publication",
         "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4918,12 +4744,7 @@
       "put": {
         "operationId": "put_editorial_program_offerings_item_id_publication",
         "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -4988,11 +4809,7 @@
       "get": {
         "operationId": "get_editorial_guide_items_item_id_publication",
         "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5037,12 +4854,7 @@
       "put": {
         "operationId": "put_editorial_guide_items_item_id_publication",
         "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5107,11 +4919,7 @@
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_publication",
         "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5156,12 +4964,7 @@
       "put": {
         "operationId": "put_editorial_financial_policies_item_id_publication",
         "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5226,11 +5029,7 @@
       "get": {
         "operationId": "get_editorial_score_rules_item_id_publication",
         "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5275,12 +5074,7 @@
       "put": {
         "operationId": "put_editorial_score_rules_item_id_publication",
         "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "item_id",
@@ -5345,12 +5139,7 @@
       "post": {
         "operationId": "post_editorial_programs",
         "summary": "Tạo ngành hoặc chuyên ngành trong danh mục. EDITOR · Gửi ProgramCreate · Trả Program",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "201": {
@@ -5398,11 +5187,7 @@
       "get": {
         "operationId": "get_editorial_programs_program_id",
         "summary": "Xem ngành trong danh mục biên tập. EDITOR hoặc LECTURER · Trả Program",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "program_id",
@@ -5442,11 +5227,7 @@
       "get": {
         "operationId": "get_editorial_documents",
         "summary": "Xem tài liệu. EDITOR hoặc LECTURER · Trả EditorialDocumentPage · Lọc campus_code, year, q",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "campus_code",
@@ -5518,12 +5299,7 @@
       "post": {
         "operationId": "post_editorial_document_revisions",
         "summary": "Nộp PDF và tạo phiên bản tài liệu. EDITOR · Gửi DocumentUpload · Trả DocumentRevision",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "202": {
@@ -5571,11 +5347,7 @@
       "get": {
         "operationId": "get_editorial_document_revisions_revision_id",
         "summary": "Xem trạng thái xử lý tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevision",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "revision_id",
@@ -5615,11 +5387,7 @@
       "get": {
         "operationId": "get_editorial_documents_document_id_revisions",
         "summary": "Xem lịch sử phiên bản của tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevisionPage · Lọc campus_code, year, status",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "document_id",
@@ -5700,11 +5468,7 @@
       "get": {
         "operationId": "get_editorial_documents_document_id_publication",
         "summary": "Xem bản tài liệu RAG đang công khai. EDITOR hoặc LECTURER · Trả PublicationState",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "document_id",
@@ -5749,12 +5513,7 @@
       "put": {
         "operationId": "put_editorial_documents_document_id_publication",
         "summary": "Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. LECTURER · Gửi PublicationChange · Trả PublicationState",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "document_id",
@@ -5819,12 +5578,7 @@
       "put": {
         "operationId": "put_editorial_document_revisions_revision_id_revocation",
         "summary": "Thu hồi nguồn tài liệu đã xác minh. LECTURER · Gửi SourceRevocation · Trả DocumentRevision",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "revision_id",
@@ -5874,11 +5628,7 @@
       "get": {
         "operationId": "get_ops_crawl_sources",
         "summary": "Xem nguồn crawler đã cấu hình. ADMIN · Trả CrawlSourcePage",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "cursor",
@@ -5926,11 +5676,7 @@
       "get": {
         "operationId": "get_ops_crawl_jobs",
         "summary": "Theo dõi tác vụ đồng bộ. ADMIN · Trả CrawlJobPage · Lọc source_id, status",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "source_id",
@@ -5992,12 +5738,7 @@
       "post": {
         "operationId": "post_ops_crawl_jobs",
         "summary": "Yêu cầu chạy crawler cho nguồn có sẵn. ADMIN · Gửi CrawlJobCreate · Trả CrawlJob",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [],
         "responses": {
           "202": {
@@ -6045,11 +5786,7 @@
       "get": {
         "operationId": "get_ops_crawl_jobs_job_id",
         "summary": "Xem trạng thái một tác vụ đồng bộ. ADMIN · Trả CrawlJob",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "job_id",
@@ -6089,11 +5826,7 @@
       "get": {
         "operationId": "get_admin_accounts",
         "summary": "Tra cứu tài khoản. ADMIN toàn trường · Trả AccountPage · Lọc status, q",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "status",
@@ -6157,11 +5890,7 @@
       "get": {
         "operationId": "get_admin_accounts_account_id",
         "summary": "Xem tài khoản cần quản trị. ADMIN toàn trường · Trả Account",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "account_id",
@@ -6199,12 +5928,7 @@
       "patch": {
         "operationId": "patch_admin_accounts_account_id",
         "summary": "Khóa hoặc mở tài khoản. ADMIN toàn trường · Gửi AccountStatus · Trả Account",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "account_id",
@@ -6254,11 +5978,7 @@
       "get": {
         "operationId": "get_admin_accounts_account_id_role_assignments",
         "summary": "Xem vai trò được cấp. ADMIN toàn trường · Trả RoleAssignmentPage",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "account_id",
@@ -6313,12 +6033,7 @@
       "post": {
         "operationId": "post_admin_accounts_account_id_role_assignments",
         "summary": "Cấp vai trò. ADMIN toàn trường · Gửi RoleAssignmentCreate · Trả ID lượt gán",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "account_id",
@@ -6380,11 +6095,7 @@
       "get": {
         "operationId": "get_admin_role_assignments_assignment_id",
         "summary": "Xem một quyền đã cấp. ADMIN toàn trường · Trả RoleAssignment",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "assignment_id",
@@ -6422,12 +6133,7 @@
       "delete": {
         "operationId": "delete_admin_role_assignments_assignment_id",
         "summary": "Thu hồi quyền. ADMIN toàn trường",
-        "security": [
-          {
-            "sessionCookie": [],
-            "csrfHeader": []
-          }
-        ],
+        "security": [{"bearerAuth": []}],
         "parameters": [
           {
             "name": "assignment_id",
@@ -6459,6 +6165,7 @@
   },
   "components": {
     "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
       "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
@@ -6628,6 +6335,16 @@
           "header_name"
         ],
         "additionalProperties": false
+      },
+      "TokenResponse": {
+        "type": "object",
+        "required": ["access_token", "token_type", "expires_in", "account"],
+        "properties": {
+          "access_token": { "type": "string" },
+          "token_type": { "const": "Bearer" },
+          "expires_in": { "type": "integer" },
+          "account": { "$ref": "#/components/schemas/SessionAccount" }
+        }
       },
       "SessionAccount": {
         "type": "object",

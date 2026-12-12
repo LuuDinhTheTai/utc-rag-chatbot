@@ -24,6 +24,7 @@ services:
       SLM_MODEL: ${SLM_MODEL:-qwen3.5:4b}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma:300m-qat-q4_0}
       EMBEDDING_DIMENSION: "768"
+      JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET with at least 32 bytes}
       CURSOR_SECRET: ${CURSOR_SECRET:?Set a random CURSOR_SECRET with at least 32 characters}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       OLLAMA_CONNECT_TIMEOUT: ${OLLAMA_CONNECT_TIMEOUT:-5s}

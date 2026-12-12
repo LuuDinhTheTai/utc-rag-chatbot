@@ -6,10 +6,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.utc.rag.configuration.security.Access;
+import vn.edu.utc.rag.configuration.security.AccountTokens;
 import vn.edu.utc.rag.configuration.security.RateLimits;
 import vn.edu.utc.rag.configuration.validation.Input;
 import vn.edu.utc.rag.exception.ApiException;
@@ -32,7 +32,7 @@ public class IdentityService {
 
   private final RateLimits limits;
 
-  private final CsrfTokenRepository csrf;
+  private final AccountTokens tokens;
 
   private final String dummy;
 
@@ -40,7 +40,7 @@ public class IdentityService {
       Access access,
       PasswordEncoder encoder,
       RateLimits limits,
-      CsrfTokenRepository csrf,
+      AccountTokens tokens,
       UsersRepository users,
       RoleAssignmentsRepository roles,
       EntityMapper views) {
@@ -49,14 +49,14 @@ public class IdentityService {
     this.access = access;
     this.encoder = encoder;
     this.limits = limits;
-    this.csrf = csrf;
+    this.tokens = tokens;
     dummy = encoder.encode(UUID.randomUUID().toString());
     this.views = views;
   }
 
   @Transactional
   public Map<String, Object> authenticate(
-      Map<String, Object> body, boolean register, HttpServletRequest req, HttpServletResponse res) {
+      Map<String, Object> body, boolean register, HttpServletRequest req) {
     Input.only(body, "email", "password");
     String email = Input.text(body, "email").strip().toLowerCase(Locale.ROOT),
         password = Input.text(body, "password");
@@ -69,10 +69,10 @@ public class IdentityService {
         ipKey = "login:ip:" + req.getRemoteAddr();
     limits.check(accountKey, 5, Duration.ofMinutes(15), false);
     limits.check(ipKey, 5, Duration.ofMinutes(15), false);
-    Map<String, Object> account;
+    UsersEntity user;
     if (register) {
       limits.hit("register:" + req.getRemoteAddr(), 5, Duration.ofMinutes(15));
-      var user = new UsersEntity();
+      user = new UsersEntity();
       user.setEmail(email);
       user.setPasswordHash(encoder.encode(password));
       user.setStatus("ACTIVE");
@@ -84,7 +84,6 @@ public class IdentityService {
       role.setRoleCode("STUDENT");
       role.setAssignedAt(Instant.now());
       roles.saveAndFlush(role);
-      account = Map.of("id", user.getId().toString(), "auth_epoch", user.getAuthEpoch());
     } else {
       var existing = users.findByEmail(email);
       boolean matches =
@@ -94,22 +93,27 @@ public class IdentityService {
         limits.hit(ipKey, 5, Duration.ofMinutes(15));
         throw new ApiException(401, "UNAUTHENTICATED", "Invalid email or password.");
       }
-      var user = existing.get();
-      account = Map.of("id", user.getId().toString(), "auth_epoch", user.getAuthEpoch());
+      user = existing.get();
     }
-    var session = req.getSession();
-    req.changeSessionId();
-    session.setAttribute(
-        "account",
-        new Access.Account(
-            UUID.fromString(account.get("id").toString()),
-            ((Number) account.get("auth_epoch")).intValue()));
-    csrf.saveToken(null, req, res);
-    return me(req);
+    return Map.of(
+        "access_token", tokens.issue(user.getId(), user.getAuthEpoch()),
+        "token_type", "Bearer",
+        "expires_in", AccountTokens.TTL_SECONDS,
+        "account", account(user.getId()));
+  }
+
+  @Transactional
+  public void logout(HttpServletRequest req) {
+    UUID id = access.requireUser(req);
+    var user = users.findLockedById(id).orElseThrow(ApiException::missing);
+    user.setAuthEpoch(user.getAuthEpoch() + 1);
   }
 
   public Map<String, Object> me(HttpServletRequest req) {
-    UUID id = access.requireUser(req);
+    return account(access.requireUser(req));
+  }
+
+  private Map<String, Object> account(UUID id) {
     var row =
         views.project(
             users.findById(id).orElseThrow(ApiException::missing), "id,email,status,created_at");

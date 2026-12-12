@@ -34,6 +34,7 @@ import vn.edu.utc.rag.integration.ollama.OllamaClient;
 @Transactional
 @EnabledIfEnvironmentVariable(named = "UTC_RUN_DB_TESTS", matches = "true")
 class BackendIntegrationTest {
+  @Autowired vn.edu.utc.rag.configuration.security.AccountTokens tokens;
   @Autowired MockMvc mvc;
   @Autowired ObjectMapper json;
   @Autowired vn.edu.utc.rag.persistence.internal.NativeSqlExecutor db;
@@ -272,19 +273,28 @@ class BackendIntegrationTest {
           "INSERT INTO role_assignments(user_id,role_code,assigned_at) VALUES(:u,:r,now())",
           Map.of("u", id, "r", role));
     var s = new MockHttpSession();
-    s.setAttribute("account", new Access.Account(id, 0));
+    s.setAttribute("testAccountId", id);
+    s.setAttribute("testBearer", tokens.issue(id, 0));
     return s;
   }
 
   JsonNode call(MockHttpServletRequestBuilder request, int status) throws Exception {
     var response =
-        mvc.perform(request.with(csrf().asHeader()))
+        mvc.perform(request.with(this::withTestBearer).with(csrf().asHeader()))
             .andExpect(status().is(status))
             .andReturn()
             .getResponse();
     return response.getContentAsByteArray().length == 0
         ? json.nullNode()
         : json.readTree(response.getContentAsByteArray());
+  }
+
+  private org.springframework.mock.web.MockHttpServletRequest withTestBearer(
+      org.springframework.mock.web.MockHttpServletRequest request) {
+    var session = request.getSession(false);
+    if (session != null && session.getAttribute("testBearer") instanceof String token)
+      request.addHeader("Authorization", "Bearer " + token);
+    return request;
   }
 
   MockHttpServletRequestBuilder body(MockHttpServletRequestBuilder req, Object b) {
@@ -453,7 +463,7 @@ class BackendIntegrationTest {
   }
 
   @Test
-  void authenticationCsrfAndSessionRotation() throws Exception {
+  void authenticationCsrfAndBearerRevocation() throws Exception {
     mvc.perform(
             MockMvcRequestBuilders.post("/api/v1/auth/accounts")
                 .contentType("application/json")
@@ -465,17 +475,25 @@ class BackendIntegrationTest {
             .andExpect(status().isOk())
             .andReturn();
     var session = (MockHttpSession) csrfResult.getRequest().getSession();
-    String old = session.getId();
     var credentials =
         Map.of("email", UUID.randomUUID() + "@example.invalid", "password", "test-secret-password");
     var account = post("/auth/accounts", credentials, session, 201);
-    assertThat(session.getId()).isNotEqualTo(old);
-    assertThat(account.has("password_hash")).isFalse();
+    assertThat(account.path("account").has("password_hash")).isFalse();
+    String token = account.path("access_token").asText();
+    get("/me", session, 401);
+    mvc.perform(MockMvcRequestBuilders.get("/api/v1/me")
+            .header("Authorization", "Bearer " + token + "invalid"))
+        .andExpect(status().isUnauthorized());
+    session.setAttribute("testBearer", token);
     get("/me", session, 200);
-    call(MockMvcRequestBuilders.delete("/api/v1/auth/sessions/current").session(session), 204);
+    mvc.perform(MockMvcRequestBuilders.delete("/api/v1/auth/sessions/current")
+            .header("Authorization", "Bearer " + token))
+        .andExpect(status().isNoContent());
+    get("/me", session, 401);
     var fresh = new MockHttpSession();
     get("/auth/csrf", fresh, 200);
-    post("/auth/sessions", credentials, fresh, 200);
+    var signedIn = post("/auth/sessions", credentials, fresh, 200);
+    fresh.setAttribute("testBearer", signedIn.path("access_token").asText());
     get("/me", fresh, 200);
     post(
         "/auth/sessions",
@@ -874,7 +892,7 @@ class BackendIntegrationTest {
     get("/me/personality-results", student, 200);
     mvc.perform(
             MockMvcRequestBuilders.get("/api/v1/personality-attempts/" + a + "/report")
-                .session(student))
+                .session(student).with(this::withTestBearer))
         .andExpect(status().isOk())
         .andExpect(content().contentType("application/pdf"));
     put(
@@ -897,7 +915,7 @@ class BackendIntegrationTest {
     post("/ops/crawl-jobs", Map.of("source_id", source), staff, 409);
     get("/ops/crawl-jobs", staff, 200);
     get("/ops/crawl-jobs/" + job, staff, 200);
-    UUID target = ((Access.Account) student.getAttribute("account")).id();
+    UUID target = (UUID) student.getAttribute("testAccountId");
     get("/admin/accounts", staff, 200);
     get("/admin/accounts/" + target, staff, 200);
     get("/admin/accounts/" + target + "/role-assignments", staff, 200);
@@ -929,7 +947,7 @@ class BackendIntegrationTest {
             MockMvcRequestBuilders.patch("/api/v1/admin/accounts/" + target).session(staff),
             Map.of("status", "LOCKED")),
         200);
-    UUID actor = ((Access.Account) staff.getAttribute("account")).id();
+    UUID actor = (UUID) staff.getAttribute("testAccountId");
     call(
         body(
             MockMvcRequestBuilders.patch("/api/v1/admin/accounts/" + actor).session(staff),

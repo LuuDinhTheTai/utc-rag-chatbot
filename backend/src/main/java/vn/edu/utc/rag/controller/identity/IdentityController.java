@@ -17,12 +17,10 @@ public class IdentityController {
 
   private final Access access;
 
-  private final CsrfTokenRepository csrf;
 
-  public IdentityController(IdentityService service, Access access, CsrfTokenRepository csrf) {
+  public IdentityController(IdentityService service, Access access) {
     this.service = service;
     this.access = access;
-    this.csrf = csrf;
   }
 
   @GetMapping("/auth/csrf")
@@ -34,26 +32,19 @@ public class IdentityController {
 
   @PostMapping("/auth/accounts")
   ResponseEntity<?> register(
-      @RequestBody AuthenticationRequest body, HttpServletRequest req, HttpServletResponse res) {
-    return ResponseEntity.status(201).body(service.authenticate(body.toMap(), true, req, res));
+      @RequestBody AuthenticationRequest body, HttpServletRequest req) {
+    return ResponseEntity.status(201).body(service.authenticate(body.toMap(), true, req));
   }
 
   @PostMapping("/auth/sessions")
   Map<String, Object> login(
-      @RequestBody AuthenticationRequest body, HttpServletRequest req, HttpServletResponse res) {
-    return service.authenticate(body.toMap(), false, req, res);
+      @RequestBody AuthenticationRequest body, HttpServletRequest req) {
+    return service.authenticate(body.toMap(), false, req);
   }
 
   @DeleteMapping("/auth/sessions/current")
-  ResponseEntity<?> logout(HttpServletRequest req, HttpServletResponse res) {
-    access.requireUser(req);
-    csrf.saveToken(null, req, res);
-    req.getSession().invalidate();
-    var c = new Cookie("UTC_SESSION", "");
-    c.setPath("/");
-    c.setHttpOnly(true);
-    c.setMaxAge(0);
-    res.addCookie(c);
+  ResponseEntity<?> logout(HttpServletRequest req) {
+    service.logout(req);
     return ResponseEntity.noContent().build();
   }
 

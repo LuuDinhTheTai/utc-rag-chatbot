@@ -1,6 +1,6 @@
 import type { PermissionGrant } from './staff/model';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, ensureCsrf, errorText, request, resetCsrf } from './client';
+import { ApiError, ensureCsrf, errorText, request, resetCsrf, getAccessToken, setAccessToken } from './client';
 
 export interface Account { id: string; email: string; permissions: PermissionGrant[]; roles: { role_code: string }[] }
 export function useSession() {
@@ -16,15 +16,23 @@ export function useSession() {
     setReady(false); setError('');
     (async () => {
       try {
-        await ensureCsrf();
-        const user = await request<Account>('/me').catch(error => { if (error instanceof ApiError && error.status === 401) return null; throw error; });
+        const token = getAccessToken();
+        let user: Account | null = null;
+        if (token) {
+          try { user = await request<Account>('/me'); }
+          catch (error) {
+            if (!(error instanceof ApiError) || error.status !== 401) throw error;
+            if (token === getAccessToken()) setAccessToken(null);
+          }
+        }
+        if (!user) await ensureCsrf();
         if (!cancelled && current === generation.current) { setAccount(user); setReady(true); }
       } catch (error) { if (!cancelled && current === generation.current) setError(errorText(error)); }
     })();
     return () => { cancelled = true; };
   }, [retry]);
   useEffect(() => {
-    const expired = () => { generation.current++; resetCsrf(); setAccount(null); setVersion(n => n + 1); setReady(false); setError('Phiên đã hết hạn. Vui lòng kết nối lại hoặc đăng nhập.'); };
+    const expired = () => { generation.current++; setAccessToken(null); resetCsrf(); setAccount(null); setVersion(n => n + 1); setReady(false); setError('Phiên đã hết hạn. Vui lòng kết nối lại hoặc đăng nhập.'); };
     window.addEventListener('utc-session-expired', expired);
     return () => window.removeEventListener('utc-session-expired', expired);
   }, []);
@@ -46,15 +54,15 @@ export function AccountPanel({ account, onChange }: { account: Account | null; o
     if (register && password !== confirm) { setError('Mật khẩu xác nhận chưa trùng khớp.'); return; }
     lock.current = true; setBusy(true);
     try {
-      const user = await request<Account>(register ? '/auth/accounts' : '/auth/sessions', { method: 'POST', body: { email: email.trim(), password } });
-      setPassword(''); setConfirm(''); onChange(user);
+      const result = await request<{ access_token: string; account: Account }>(register ? '/auth/accounts' : '/auth/sessions', { method: 'POST', body: { email: email.trim(), password } });
+      setAccessToken(result.access_token); setPassword(''); setConfirm(''); onChange(result.account);
     } catch (error) { setError(error instanceof ApiError && error.status === 409 && register ? 'Email có thể đã được đăng ký. Vui lòng dùng email khác hoặc đăng nhập.' : errorText(error)); }
     finally { lock.current = false; setBusy(false); }
   }
   async function logout() {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
-    try { await request('/auth/sessions/current', { method: 'DELETE' }); onChange(null); }
+    try { await request('/auth/sessions/current', { method: 'DELETE' }); setAccessToken(null); onChange(null); }
     catch (error) { setError(errorText(error)); }
     finally { lock.current = false; setBusy(false); }
   }

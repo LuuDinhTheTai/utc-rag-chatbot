@@ -40,32 +40,28 @@ Hợp đồng cho sáu nhóm chức năng, dựa trên ERD v2 và kiến trúc D
 | `LECTURER` | Kế thừa quyền Sinh viên. Có thêm quyền đọc bản nháp, xác minh, xuất bản và thu hồi. |
 | `ADMIN` | Kế thừa quyền Editor. Có thêm quyền quản lý tài khoản, cấp vai trò và vận hành đồng bộ. |
 
-### Cơ chế phiên và CSRF
+### JWT và CSRF
 
-1. `GET /auth/csrf` cấp hoặc khôi phục phiên khách và trả token kèm tên header.
-2. Gửi cookie `UTC_SESSION` và header `X-CSRF-TOKEN` cho các request `POST`, `PUT`, `PATCH`, `DELETE` dùng phiên.
-3. Spring Security xoay mã phiên sau đăng ký hoặc đăng nhập.
-4. Sau đăng nhập hoặc đăng xuất, lấy lại token trước lần ghi tiếp theo.
-5. Cookie là `HttpOnly`, `SameSite=Lax`, sử dụng `Secure` qua HTTPS. Cấu hình HTTP chỉ dùng trên loopback để phát triển.
-6. React và Backend dùng cùng origin qua proxy.
-7. Không đưa ID phiên, mật khẩu, khóa xác thực hay nội dung nhạy cảm vào response hoặc nhật ký.
-8. Backend kiểm tra quyền theo thao tác, cơ sở và chủ sở hữu. `campus_code = null` trong quyền được cấp là toàn trường. Vai trò có thể kiêm nhiệm.
-9. Mọi tài khoản chỉ đọc hội thoại và kết quả riêng của mình.
-10. Thay đổi quyền hoặc khóa tài khoản tăng `auth_epoch` và ghi audit trong cùng giao dịch.
-11. Phiên khách và dữ liệu tạm mặc định hết hạn sau 24 giờ.
-12. Khi đăng nhập, các hội thoại và lần làm đã có của khách tiếp tục theo chính sách hết hạn của phiên cũ. Lịch sử tài khoản bắt đầu từ lúc đăng nhập.
+1. Đăng ký và đăng nhập trả về JWT Bearer có hiệu lực một giờ, kèm thông tin tài khoản.
+2. Gửi `Authorization: Bearer <access_token>` trên các API tài khoản. Frontend lưu JWT trong sessionStorage theo tab.
+3. Phiên khách vẫn dùng cookie `UTC_SESSION`. Lấy CSRF từ `GET /auth/csrf` rồi gửi `X-CSRF-TOKEN` cho request ghi dùng cookie, đăng ký và đăng nhập.
+4. Đăng xuất, khóa tài khoản hoặc đổi vai trò vô hiệu hóa JWT hiện có của tài khoản.
+
+Những tài nguyên riêng vẫn được kiểm tra theo chủ sở hữu. Hội thoại và kết quả
+tạm của khách vẫn có thời hạn 24 giờ và không tự chuyển vào tài khoản khi đăng nhập.
 
 ## 3. Hợp đồng endpoint
 
-Mỗi endpoint dưới đây dùng đường dẫn tương đối sau tiền tố `/api/v1`. Tất cả danh sách cấp ngoài dùng cursor và limit. Dấu `*` trong bộ lọc biểu thị tham số bắt buộc.
+Mỗi endpoint dùng đường dẫn tương đối sau tiền tố `/api/v1`. Danh sách dùng cursor và limit.
+Dấu `*` trong bộ lọc biểu thị tham số bắt buộc.
 
 ### 3.1. Tài khoản và phiên
 
 | Method | Endpoint | Thành công | Mô tả / quyền |
 |---|---|---:|---|
 | GET | `/auth/csrf` | 200 | Lấy CSRF token và khởi tạo phiên khách khi cần. Công khai · Trả `CsrfToken`. |
-| POST | `/auth/accounts` | 201 | Đăng ký tài khoản sinh viên. Phiên + CSRF · Gửi `Credentials` · Trả `SessionAccount`. |
-| POST | `/auth/sessions` | 200 | Đăng nhập. Phiên + CSRF · Gửi `Credentials` · Trả `SessionAccount`. |
+| POST | `/auth/accounts` | 201 | Đăng ký tài khoản sinh viên. Phiên khách + CSRF · Gửi `Credentials` · Trả `TokenResponse`. |
+| POST | `/auth/sessions` | 200 | Đăng nhập. Phiên khách + CSRF · Gửi `Credentials` · Trả `TokenResponse`. |
 | DELETE | `/auth/sessions/current` | 204 | Đăng xuất. Tài khoản (chủ sở hữu). |
 | GET | `/me` | 200 | Xem tài khoản và quyền hiện tại. Tài khoản (chủ sở hữu) · Trả `SessionAccount`. |
 | GET | `/campuses` | 200 | Tra cứu cơ sở UTC. Công khai · Trả `CampusPage`. |

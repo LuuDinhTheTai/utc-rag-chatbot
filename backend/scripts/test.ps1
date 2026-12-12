@@ -39,6 +39,7 @@ try {
     docker run --rm --network $network --env SPRING_DATASOURCE_PASSWORD `
         --env "SPRING_DATASOURCE_USERNAME=$dbUser" `
         --env "SPRING_DATASOURCE_URL=jdbc:postgresql://database:5432/$DatabaseName" `
+        --env 'JWT_SECRET=test-only-jwt-secret-with-at-least-32-characters' `
         --env 'CURSOR_SECRET=test-only-cursor-secret-with-at-least-32-characters' `
         --env 'OLLAMA_BASE_URL=http://ai:11434' --env 'SLM_MODEL=qwen3:0.6b' `
         --env 'EMBEDDING_MODEL=embeddinggemma:300m-qat-q4_0' --env 'UTC_RUN_DB_TESTS=true' `

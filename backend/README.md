@@ -143,10 +143,15 @@ Các file 003/004 đã được áp dụng vào database local trong lượt tri
 
 ## Phiên, CSRF và quyền
 
-Gọi `GET /api/v1/auth/csrf` bằng client giữ cookie. Response có `token` và
-`header_name`. Gửi `X-CSRF-TOKEN` cùng cookie `UTC_SESSION` cho mọi thao tác ghi.
-Sau đăng ký, đăng nhập hoặc đăng xuất, lấy token mới. Cookie HttpOnly/SameSite=Lax;
-`SESSION_COOKIE_SECURE=false` chỉ phục vụ HTTP loopback local.
+Đặt `JWT_SECRET` ngẫu nhiên, riêng biệt, tối thiểu 32 byte. Đăng ký và đăng nhập
+trả về `access_token`, `token_type`, `expires_in` và `account`. JWT ký HS256 và
+có hiệu lực một giờ. Gửi `Authorization: Bearer <access_token>` cho API tài khoản.
+Frontend giữ token trong sessionStorage theo tab. Đăng xuất tăng auth_epoch
+để thu hồi các token đang tồn tại của tài khoản.
+
+Khách và các request đăng ký/đăng nhập tiếp tục lấy CSRF qua `GET /api/v1/auth/csrf`
+và gửi `X-CSRF-TOKEN` cùng cookie `UTC_SESSION` khi ghi. Yêu cầu Bearer
+không kèm cookie phiên hoạt động độc lập với phiên khách.
 
 Đăng ký tạo STUDENT, không tạo tài khoản mặc định. Để có ADMIN đầu tiên, đăng ký
 một tài khoản rồi chạy script bootstrap bằng tài khoản PostgreSQL local:

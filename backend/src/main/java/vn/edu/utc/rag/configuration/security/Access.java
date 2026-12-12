@@ -18,7 +18,7 @@ import vn.edu.utc.rag.persistence.repository.UsersRepository;
 @Transactional()
 public class Access {
 
-  public record Account(UUID id, int epoch) implements Serializable {}
+  public record Account(UUID id, int epoch) {}
 
   public record Guest(String hash, Instant expires) implements Serializable {}
 
@@ -26,7 +26,9 @@ public class Access {
       UsersRepository users,
       ConversationsRepository conversations,
       PersonalityAttemptsRepository attempts,
-      EntityMapper views) {
+      EntityMapper views,
+      AccountTokens tokens) {
+    this.tokens = tokens;
     this.users = users;
     this.conversations = conversations;
     this.attempts = attempts;
@@ -34,14 +36,16 @@ public class Access {
   }
 
   public UUID user(HttpServletRequest req) {
-    var s = req.getSession(false);
-    if (s == null || !(s.getAttribute("account") instanceof Account a)) return null;
+    String header = req.getHeader("Authorization");
+    if (header == null) return null;
+    if (!header.startsWith("Bearer "))
+      throw new ApiException(401, "UNAUTHENTICATED", "Bearer token required.");
+    Account a = tokens.verify(header.substring(7));
     var account = users.findById(a.id());
     if (account.isEmpty()
         || !"ACTIVE".equals(account.get().getStatus())
         || account.get().getAuthEpoch() != a.epoch()) {
-      s.invalidate();
-      throw new ApiException(401, "UNAUTHENTICATED", "Session is no longer valid.");
+      throw new ApiException(401, "UNAUTHENTICATED", "Access token is no longer valid.");
     }
     return a.id();
   }
@@ -101,6 +105,7 @@ public class Access {
   }
 
   private final UsersRepository users;
+  private final AccountTokens tokens;
 
   private Map<String, Object> findRecordsForOwn(Map<String, ?> parameters, String table) {
     UUID id = (UUID) parameters.get("id");
