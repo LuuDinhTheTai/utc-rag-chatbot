@@ -988,4 +988,200 @@ class BackendIntegrationTest {
         201);
     get("/editorial/programs/" + program, staff, 200);
   }
+
+  @Test
+  void conversationalIntentWorksWithoutKnowledgeBaseOrOllamaAndPreservesGuards() throws Exception {
+    // Make Ollama completely unavailable to prove conversational replies never call AI.
+    when(ai.embed(anyString()))
+        .thenThrow(new ApiException(503, "UPSTREAM_UNAVAILABLE", "Ollama offline."));
+    when(ai.answer(anyString(), anyString()))
+        .thenThrow(new ApiException(503, "UPSTREAM_UNAVAILABLE", "Ollama offline."));
+    when(ai.answer(anyString(), anyString(), anyList()))
+        .thenThrow(new ApiException(503, "UPSTREAM_UNAVAILABLE", "Ollama offline."));
+
+    var caller = account("STUDENT");
+    String c = post("/conversations", Map.of(), caller, 201).get("id").asText();
+
+    // Ownership is still enforced before intent routing.
+    post(
+        "/conversations/" + c + "/messages",
+        Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Xin chào!"),
+        staff,
+        404);
+
+    // 1. Greeting works with empty KB and unavailable Ollama.
+    String greetId = UUID.randomUUID().toString();
+    var greetTurn =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", greetId, "content", "Xin chào! 👋"),
+            caller,
+            201);
+    var greetAssistant = greetTurn.path("assistant_message");
+    assertThat(greetAssistant.path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(greetAssistant.path("citations").isArray()).isTrue();
+    assertThat(greetAssistant.path("citations").size()).isZero();
+    assertThat(greetAssistant.path("content").asText()).isNotBlank();
+
+    // Replay returns 200 without duplicating messages.
+    var replayed =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", greetId, "content", "Xin chào! 👋"),
+            caller,
+            200);
+    assertThat(replayed.path("assistant_message").path("id").asText())
+        .isEqualTo(greetAssistant.path("id").asText());
+
+    // Client message ID conflict still returns 409.
+    var conflict =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", greetId, "content", "Tạm biệt!"),
+            caller,
+            409);
+    assertThat(conflict.path("code").asText()).isEqualTo("CLIENT_MESSAGE_ID_CONFLICT");
+
+    // Verify ANSWERED + empty citations are persisted and readable via GET endpoints.
+    var list = get("/conversations/" + c + "/messages", caller, 200).path("data");
+    assertThat(list.size()).isEqualTo(2);
+    var persistedAssistant =
+        get("/conversations/" + c + "/messages/" + greetAssistant.path("id").asText(), caller, 200);
+    assertThat(persistedAssistant.path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(persistedAssistant.path("citations").size()).isZero();
+
+    // 2. Knowledge question with empty KB still follows strict-RAG (INSUFFICIENT_EVIDENCE).
+    var noEvidence =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of(
+                "client_message_id",
+                UUID.randomUUID().toString(),
+                "content",
+                "Điểm chuẩn năm 2030 của Đại học Y Hà Nội là bao nhiêu?"),
+            caller,
+            201);
+    assertThat(noEvidence.path("assistant_message").path("answer_status").asText())
+        .isEqualTo("INSUFFICIENT_EVIDENCE");
+    assertThat(noEvidence.path("assistant_message").path("citations").size()).isZero();
+
+    // 3. Social turn also works when KB is populated, without touching Ollama.
+    publishSource();
+    var capTurn =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Bạn làm được gì?"),
+            caller,
+            201);
+    assertThat(capTurn.path("assistant_message").path("answer_status").asText())
+        .isEqualTo("ANSWERED");
+    assertThat(capTurn.path("assistant_message").path("citations").size()).isZero();
+    verifyNoInteractions(ai);
+
+    // 4. Rate limit still applies to conversational messages (default 10/min; 3 already spent).
+    for (int i = 0; i < 7; i++) {
+      post(
+          "/conversations/" + c + "/messages",
+          Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Cảm ơn bạn!"),
+          caller,
+          201);
+    }
+    var rateLimited =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Tạm biệt!"),
+            caller,
+            429);
+    assertThat(rateLimited.path("code").asText()).isEqualTo("RATE_LIMITED");
+    verifyNoInteractions(ai);
+  }
+
+  @Test
+  void mixedGreetingUsesRagAndMultiTurnPreservesContextAcrossSocialTurns() throws Exception {
+    String doc2 =
+        id(
+            "INSERT INTO knowledge_documents(canonical_url)"
+                + " VALUES('https://tuyensinh.utc.edu.vn/intent-routing-rag-test') RETURNING id");
+    String rev2 =
+        id(
+            "INSERT INTO document_revisions(document_id,campus_id,admission_year,title,official_url,"
+                + "content_hash,pipeline_key,embedding_model,status,source_verified,published_at,updated_at)"
+                + " VALUES(:d,:c,2026,'Đề án tuyển sinh 2026','https://tuyensinh.utc.edu.vn/intent-routing-rag-test',"
+                + "'hash-routing','html-v3','embeddinggemma:300m-qat-q4_0','PUBLISHED',true,now(),now())"
+                + " RETURNING id",
+            "d",
+            Input.id(doc2),
+            "c",
+            Input.id(campus));
+    // Orthogonal vector forces exact-code lexical retrieval for 7480201; losing anchor loses retrieval.
+    String orthogonalVector = "[0,1," + "0,".repeat(765) + "0]";
+    db.update(
+        "INSERT INTO document_chunks(revision_id,position,body,locator,embedding)"
+            + " VALUES(:r,0,'Ngành 7480201 Công nghệ thông tin năm 2026 có chỉ tiêu 180 và học phí 17-19 triệu/năm.',"
+            + "'Trang 2 · Bảng chỉ tiêu 2026',CAST(:v AS vector))",
+        Map.of("r", Input.id(rev2), "v", orthogonalVector));
+
+    var caller = account("STUDENT");
+    String c = post("/conversations", Map.of(), caller, 201).get("id").asText();
+
+    // Pure greeting -> no Ollama call.
+    var t0 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Xin chào!"),
+            caller,
+            201);
+    assertThat(t0.path("assistant_message").path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(t0.path("assistant_message").path("citations").size()).isZero();
+    verifyNoInteractions(ai);
+
+    // Mixed greeting + admissions question -> MUST go through RAG.
+    var t1 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of(
+                "client_message_id",
+                UUID.randomUUID().toString(),
+                "content",
+                "Xin chào, chỉ tiêu ngành 7480201 năm 2026?"),
+            caller,
+            201);
+    assertThat(t1.path("assistant_message").path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(t1.path("assistant_message").path("citations").size()).isEqualTo(1);
+    assertThat(t1.path("assistant_message").path("citations").get(0).path("title").asText())
+        .isEqualTo("Đề án tuyển sinh 2026");
+
+    // Interleaved pure thanks -> conversational reply, no extra Ollama call.
+    clearInvocations(ai);
+    var t2 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of("client_message_id", UUID.randomUUID().toString(), "content", "Cảm ơn bạn!"),
+            caller,
+            201);
+    assertThat(t2.path("assistant_message").path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(t2.path("assistant_message").path("citations").size()).isZero();
+    verifyNoInteractions(ai);
+
+    // Follow-up question after thanks -> MUST still inherit 7480201 & 2026 to retrieve orthogonal chunk.
+    var t3 =
+        post(
+            "/conversations/" + c + "/messages",
+            Map.of(
+                "client_message_id",
+                UUID.randomUUID().toString(),
+                "content",
+                "Thế học phí thì sao?"),
+            caller,
+            201);
+    assertThat(t3.path("assistant_message").path("answer_status").asText()).isEqualTo("ANSWERED");
+    assertThat(t3.path("assistant_message").path("citations").size()).isEqualTo(1);
+    assertThat(t3.path("assistant_message").path("citations").get(0).path("title").asText())
+        .isEqualTo("Đề án tuyển sinh 2026");
+    verify(ai).embed(argThat(q -> q.contains("7480201") && q.contains("2026") && !q.contains("Cảm ơn")));
+
+    // Full original history (including greeting and thanks) remains stored for user display.
+    var allMessages = get("/conversations/" + c + "/messages?limit=20", caller, 200).path("data");
+    assertThat(allMessages.size()).isEqualTo(8);
+  }
 }
