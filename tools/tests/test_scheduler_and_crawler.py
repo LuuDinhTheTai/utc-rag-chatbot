@@ -282,15 +282,32 @@ class TestCrawlerDiscoveryAndLeaseKeeper:
 
     def test_campus_id_inference_for_utc_and_utc2(self):
         cfg = CrawlerConfig(default_rate_limit_seconds=0.0, respect_robots_txt=False)
+        db = Mock(spec=Database)
+        # Simulate real DB where GHA=2 and GSA=3 (not hardcoded 1/2!)
+        db.execute.return_value = [{"id": 2, "code": "GHA"}, {"id": 3, "code": "GSA"}]
         engine = CrawlEngine(
             config=cfg,
-            database=Mock(spec=Database),
+            database=db,
             job_manager=Mock(spec=JobManager),
             revision_processor=Mock(spec=RevisionProcessor),
             http_client=MagicMock(),
         )
-        assert engine._infer_document_attributes("https://tuyensinh.utc.edu.vn/nganh-2026", {})["campus_id"] == 1
-        assert engine._infer_document_attributes("https://utc2.edu.vn/tuyen-sinh-2026", {})["campus_id"] == 2
-        assert engine._infer_document_attributes("https://tuyensinh.utc2.edu.vn/dao-tao", {})["campus_id"] == 2
-        assert engine._infer_document_attributes("https://diemthi.tuyensinh247.com/dai-hoc-gtvt-co-so-phia-bac-GHA.html", {})["campus_id"] == 1
-        assert engine._infer_document_attributes("https://diemthi.tuyensinh247.com/dai-hoc-gtvt-phan-hieu-GSA.html", {})["campus_id"] == 2
+        assert engine._infer_document_attributes("https://tuyensinh.utc.edu.vn/nganh-2026", {})["campus_id"] == 2
+        assert engine._infer_document_attributes("https://utc2.edu.vn/tuyen-sinh-2026", {})["campus_id"] == 3
+        assert engine._infer_document_attributes("https://tuyensinh.utc2.edu.vn/dao-tao", {})["campus_id"] == 3
+        assert engine._infer_document_attributes("https://diemthi.tuyensinh247.com/dai-hoc-gtvt-co-so-phia-bac-GHA.html", {})["campus_id"] == 2
+        assert engine._infer_document_attributes("https://diemthi.tuyensinh247.com/dai-hoc-gtvt-phan-hieu-GSA.html", {})["campus_id"] == 3
+        # Cached after first DB query
+        assert db.execute.call_count == 1
+
+        # If campuses table is empty, omit campus_id instead of inserting an invalid hardcoded FK
+        db_empty = Mock(spec=Database)
+        db_empty.execute.return_value = []
+        engine_empty = CrawlEngine(
+            config=cfg,
+            database=db_empty,
+            job_manager=Mock(spec=JobManager),
+            revision_processor=Mock(spec=RevisionProcessor),
+            http_client=MagicMock(),
+        )
+        assert "campus_id" not in engine_empty._infer_document_attributes("https://tuyensinh.utc.edu.vn/nganh-2026", {})

@@ -138,6 +138,7 @@ class CrawlEngine:
         self.database = database
         self.job_manager = job_manager
         self.revision_processor = revision_processor
+        self._campus_id_map: Optional[Dict[str, int]] = None
 
         self.security_validator = SecurityValidator(
             allowed_schemes=["http", "https"],
@@ -681,25 +682,50 @@ class CrawlEngine:
             )
         raise UnsupportedContentTypeError(f"Unsupported content type: {content_type} ({url})")
 
+    def _load_campus_id_map(self) -> Dict[str, int]:
+        """Load campus code -> id mapping from PostgreSQL (cached per engine instance)."""
+        if self._campus_id_map is not None:
+            return self._campus_id_map
+        try:
+            rows = self.database.execute("SELECT id, code FROM campuses")
+            mapping: Dict[str, int] = {}
+            for row in rows or []:
+                code = (row.get("code") or "").strip().upper()
+                cid = row.get("id")
+                if code and cid is not None:
+                    mapping[code] = int(cid)
+            self._campus_id_map = mapping
+            logger.debug("Loaded campus code mapping: %s", mapping)
+            return mapping
+        except Exception as e:
+            logger.warning("Could not load campuses table for campus_id lookup: %s", e)
+            return {}
+
     def _infer_document_attributes(self, url: str, metadata: dict) -> dict:
-        """Infer campus_id (1 = UTC Hà Nội, 2 = UTC2 TP.HCM) and admission_year."""
+        """Infer campus_id (resolved via campuses.code 'GHA'/'GSA') and admission_year."""
         attributes: Dict[str, Any] = {}
         host = get_hostname(url)
         url_lower = url.lower()
 
-        # Check UTC2 (TP.HCM) first so 'utc2.edu.vn' does not match generic 'utc'
+        # Check UTC2 (GSA - TP.HCM) first so 'utc2.edu.vn' does not match generic 'utc'
+        campus_code: Optional[str] = None
         if (
             host == "utc2.edu.vn"
             or host.endswith(".utc2.edu.vn")
             or any(k in url_lower for k in ("ho-chi-minh", "hcm", "co-so-2", "phan-hieu", "-gsa"))
         ):
-            attributes["campus_id"] = 2
+            campus_code = "GSA"
         elif (
             host == "utc.edu.vn"
             or host.endswith(".utc.edu.vn")
             or any(k in url_lower for k in ("ha-noi", "hanoi", "co-so-phia-bac", "-gha"))
         ):
-            attributes["campus_id"] = 1
+            campus_code = "GHA"
+
+        if campus_code:
+            campus_id = self._load_campus_id_map().get(campus_code)
+            if campus_id is not None:
+                attributes["campus_id"] = campus_id
 
         year_pattern = r"20[2-3][0-9]"
         year_match = re.search(year_pattern, url)
