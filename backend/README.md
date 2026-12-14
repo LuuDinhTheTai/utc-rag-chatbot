@@ -161,7 +161,8 @@ Get-Content -Raw database/scripts/bootstrap-admin.sql | docker compose exec -T d
 ```
 
 Đăng nhập lại sau bootstrap. ADMIN kế thừa quyền của EDITOR, EDITOR kế thừa quyền
-của LECTURER, và LECTURER kế thừa quyền của STUDENT.
+của LECTURER. LECTURER và STUDENT là hai vai trò riêng có cùng quyền hiệu lực.
+Quyền biên tập, duyệt, xuất bản và thu hồi thuộc EDITOR và ADMIN.
 Khóa tài khoản hoặc sửa quyền tăng auth_epoch và ghi audit trong cùng transaction.
 Không thể loại ADMIN toàn trường hoạt động cuối cùng.
 

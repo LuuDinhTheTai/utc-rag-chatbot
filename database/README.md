@@ -20,6 +20,8 @@ Xem [dataset, nguồn dữ liệu và cách tái sử dụng](datasets/README.md
 - `init/017-role-permission-inheritance.sql`: tạo view quyền hiệu lực theo thứ tự ADMIN → EDITOR → LECTURER → STUDENT.
 - `init/018-rag-pipeline-complete.sql`: bổ sung extension `unaccent`/`pg_trgm`, chỉ mục HNSW + GIN FTS cho Hybrid RAG, hàng đợi lập chỉ mục PDF tải lên và seed mặc định nguồn crawl + gợi ý chat.
 
+- `init/020-lecturer-student-permissions.sql`: LECTURER nhận toàn bộ quyền từ STUDENT. Quyền cấp trực tiếp trước đây được chuyển sang EDITOR. Các lượt gán và mã vai trò được giữ nguyên. `database-seed` áp dụng cả cho volume đã tồn tại.
+
 ## Volume mới
 
 ```powershell

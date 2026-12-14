@@ -8,7 +8,8 @@ Website chatbot hỗ trợ tuyển sinh UTC. Đây là các chức năng đề x
 
 - **Khách:** thí sinh/phụ huynh.
 - **SV:** người dùng đăng nhập.
-- **Giảng viên/cán bộ:** người được phân quyền cập nhật nội dung.
+- **Giảng viên:** vai trò riêng có quyền sử dụng giống Sinh viên.
+- **Editor/Quản trị viên:** người được phân quyền cập nhật và duyệt nội dung.
 - **Nhà phát triển:** phụ trách kỹ thuật và vận hành.
 
 ## 1. Chatbot AI
@@ -35,7 +36,7 @@ Website chatbot hỗ trợ tuyển sinh UTC. Đây là các chức năng đề x
 | 2.6 | Tra cứu mốc thời gian | Giúp thí sinh theo dõi hạn đăng ký và xét tuyển. | Chọn năm, đợt tuyển sinh; hệ thống tải các mốc thời gian có nguồn. | Hiển thị lịch và thông báo thời hạn. |
 | 2.7 | Tra cứu điểm chuẩn | Cung cấp điểm chuẩn các năm đã được công bố. | Chọn năm, cơ sở, ngành, phương thức; hệ thống lọc dữ liệu lịch sử. | Bảng điểm chuẩn có năm và nguồn tham chiếu. |
 | 2.8 | Tra cứu học phí và học bổng | Giúp người học dự trù chi phí và chính sách hỗ trợ. | Hỏi/tra theo ngành, khóa, năm; hệ thống lấy văn bản học phí/học bổng tương ứng. | Thông tin chi phí, điều kiện hỗ trợ và nguồn. |
-| 2.9 | Cập nhật thông tin tuyển sinh | Cho phép người được phân quyền quản lý kho dữ liệu. | Giảng viên/cán bộ được giao tải thông báo, gắn năm/cơ sở, duyệt và xuất bản. | Nội dung mới được chatbot dùng sau kiểm duyệt. |
+| 2.9 | Cập nhật thông tin tuyển sinh | Cho phép người được phân quyền quản lý kho dữ liệu. | Editor/Quản trị viên được giao tải thông báo, gắn năm/cơ sở, duyệt và xuất bản. | Nội dung mới được chatbot dùng sau kiểm duyệt. |
 
 ## 3. Quản lý chương trình đào tạo
 

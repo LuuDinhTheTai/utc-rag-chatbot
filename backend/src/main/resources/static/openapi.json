@@ -3,7 +3,7 @@
   "info": {
     "title": "UTC RAG Chatbot API",
     "version": "1.0.0",
-    "description": "Implementation contract inferred from the supplied feature and REST API tabs, with user authorization. This is not the missing original YAML. All 112 operations on 84 paths are implemented; formula and personality configuration are explicit local conventions documented in backend/README.md. ADMIN inherits EDITOR, EDITOR inherits LECTURER, and LECTURER inherits STUDENT."
+    "description": "Implementation contract inferred from the supplied feature and REST API tabs, with user authorization. This is not the missing original YAML. All 112 operations on 84 paths are implemented; formula and personality configuration are explicit local conventions documented in backend/README.md. ADMIN inherits EDITOR, EDITOR inherits LECTURER, and LECTURER has the same effective permissions as STUDENT while remaining a distinct role."
   },
   "servers": [
     {
@@ -3133,7 +3133,7 @@
     "/editorial/admission-cycles/{item_id}": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id",
-        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc ADMIN xem mục và phiên bản đang công khai.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3174,7 +3174,7 @@
     "/editorial/program-offerings/{item_id}": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id",
-        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc ADMIN xem mục và phiên bản đang công khai.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3215,7 +3215,7 @@
     "/editorial/guide-items/{item_id}": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id",
-        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc ADMIN xem mục và phiên bản đang công khai.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3256,7 +3256,7 @@
     "/editorial/financial-policies/{item_id}": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id",
-        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc ADMIN xem mục và phiên bản đang công khai.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3297,7 +3297,7 @@
     "/editorial/score-rules/{item_id}": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id",
-        "summary": "EDITOR hoặc LECTURER xem mục và phiên bản đang công khai.",
+        "summary": "EDITOR hoặc ADMIN xem mục và phiên bản đang công khai.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3338,7 +3338,7 @@
     "/editorial/admission-cycles/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions",
-        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3458,7 +3458,7 @@
     "/editorial/program-offerings/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions",
-        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3578,7 +3578,7 @@
     "/editorial/guide-items/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions",
-        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3698,7 +3698,7 @@
     "/editorial/financial-policies/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions",
-        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3818,7 +3818,7 @@
     "/editorial/score-rules/{item_id}/versions": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions",
-        "summary": "EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang.",
+        "summary": "EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -3938,7 +3938,7 @@
     "/editorial/admission-cycles/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_versions_version_id",
-        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc bản chi tiết và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4068,7 +4068,7 @@
     "/editorial/program-offerings/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_versions_version_id",
-        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc bản chi tiết và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4198,7 +4198,7 @@
     "/editorial/guide-items/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_versions_version_id",
-        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc bản chi tiết và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4328,7 +4328,7 @@
     "/editorial/financial-policies/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_versions_version_id",
-        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc bản chi tiết và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4458,7 +4458,7 @@
     "/editorial/score-rules/{item_id}/versions/{version_id}": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_versions_version_id",
-        "summary": "EDITOR hoặc LECTURER đọc bản chi tiết và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc bản chi tiết và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4588,7 +4588,7 @@
     "/editorial/admission-cycles/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_admission_cycles_item_id_publication",
-        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc trạng thái công khai và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4633,7 +4633,7 @@
       },
       "put": {
         "operationId": "put_editorial_admission_cycles_item_id_publication",
-        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
+        "summary": "EDITOR hoặc ADMIN gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4698,7 +4698,7 @@
     "/editorial/program-offerings/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_program_offerings_item_id_publication",
-        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc trạng thái công khai và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4743,7 +4743,7 @@
       },
       "put": {
         "operationId": "put_editorial_program_offerings_item_id_publication",
-        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
+        "summary": "EDITOR hoặc ADMIN gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4808,7 +4808,7 @@
     "/editorial/guide-items/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_guide_items_item_id_publication",
-        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc trạng thái công khai và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4853,7 +4853,7 @@
       },
       "put": {
         "operationId": "put_editorial_guide_items_item_id_publication",
-        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
+        "summary": "EDITOR hoặc ADMIN gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4918,7 +4918,7 @@
     "/editorial/financial-policies/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_financial_policies_item_id_publication",
-        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc trạng thái công khai và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -4963,7 +4963,7 @@
       },
       "put": {
         "operationId": "put_editorial_financial_policies_item_id_publication",
-        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
+        "summary": "EDITOR hoặc ADMIN gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5028,7 +5028,7 @@
     "/editorial/score-rules/{item_id}/publication": {
       "get": {
         "operationId": "get_editorial_score_rules_item_id_publication",
-        "summary": "EDITOR hoặc LECTURER đọc trạng thái công khai và ETag.",
+        "summary": "EDITOR hoặc ADMIN đọc trạng thái công khai và ETag.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5073,7 +5073,7 @@
       },
       "put": {
         "operationId": "put_editorial_score_rules_item_id_publication",
-        "summary": "LECTURER gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
+        "summary": "EDITOR hoặc ADMIN gửi version_id hoặc null, kèm If-Match. Backend đối chiếu nguồn trong cùng giao dịch.",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5186,7 +5186,7 @@
     "/editorial/programs/{program_id}": {
       "get": {
         "operationId": "get_editorial_programs_program_id",
-        "summary": "Xem ngành trong danh mục biên tập. EDITOR hoặc LECTURER · Trả Program",
+        "summary": "Xem ngành trong danh mục biên tập. EDITOR hoặc ADMIN · Trả Program",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5226,7 +5226,7 @@
     "/editorial/documents": {
       "get": {
         "operationId": "get_editorial_documents",
-        "summary": "Xem tài liệu. EDITOR hoặc LECTURER · Trả EditorialDocumentPage · Lọc campus_code, year, q",
+        "summary": "Xem tài liệu. EDITOR hoặc ADMIN · Trả EditorialDocumentPage · Lọc campus_code, year, q",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5346,7 +5346,7 @@
     "/editorial/document-revisions/{revision_id}": {
       "get": {
         "operationId": "get_editorial_document_revisions_revision_id",
-        "summary": "Xem trạng thái xử lý tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevision",
+        "summary": "Xem trạng thái xử lý tài liệu. EDITOR hoặc ADMIN · Trả DocumentRevision",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5386,7 +5386,7 @@
     "/editorial/documents/{document_id}/revisions": {
       "get": {
         "operationId": "get_editorial_documents_document_id_revisions",
-        "summary": "Xem lịch sử phiên bản của tài liệu. EDITOR hoặc LECTURER · Trả DocumentRevisionPage · Lọc campus_code, year, status",
+        "summary": "Xem lịch sử phiên bản của tài liệu. EDITOR hoặc ADMIN · Trả DocumentRevisionPage · Lọc campus_code, year, status",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5467,7 +5467,7 @@
     "/editorial/documents/{document_id}/publication": {
       "get": {
         "operationId": "get_editorial_documents_document_id_publication",
-        "summary": "Xem bản tài liệu RAG đang công khai. EDITOR hoặc LECTURER · Trả PublicationState",
+        "summary": "Xem bản tài liệu RAG đang công khai. EDITOR hoặc ADMIN · Trả PublicationState",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5512,7 +5512,7 @@
       },
       "put": {
         "operationId": "put_editorial_documents_document_id_publication",
-        "summary": "Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. LECTURER · Gửi PublicationChange · Trả PublicationState",
+        "summary": "Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. EDITOR hoặc ADMIN · Gửi PublicationChange · Trả PublicationState",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {
@@ -5577,7 +5577,7 @@
     "/editorial/document-revisions/{revision_id}/revocation": {
       "put": {
         "operationId": "put_editorial_document_revisions_revision_id_revocation",
-        "summary": "Thu hồi nguồn tài liệu đã xác minh. LECTURER · Gửi SourceRevocation · Trả DocumentRevision",
+        "summary": "Thu hồi nguồn tài liệu đã xác minh. EDITOR hoặc ADMIN · Gửi SourceRevocation · Trả DocumentRevision",
         "security": [{"bearerAuth": []}],
         "parameters": [
           {

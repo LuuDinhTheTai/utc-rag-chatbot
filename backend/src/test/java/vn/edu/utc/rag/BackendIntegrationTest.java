@@ -796,7 +796,7 @@ class BackendIntegrationTest {
   }
 
   @Test
-  void rolesInheritPermissionsTransitively() throws Exception {
+  void lecturerHasStudentPermissionsAndKeepsDistinctRole() throws Exception {
     var editor = account("EDITOR");
     var lecturer = account("LECTURER");
     db.update("INSERT INTO permissions(code) VALUES ('TEST_STUDENT_ACCESS')", Map.of());
@@ -804,21 +804,31 @@ class BackendIntegrationTest {
         "INSERT INTO role_permissions VALUES ('STUDENT','TEST_STUDENT_ACCESS')", Map.of());
 
     String studentAccess = "TEST_STUDENT_ACCESS";
-    assertThat(get("/me", lecturer, 200).path("permissions").toString())
-        .contains(studentAccess, "EDITORIAL_REVIEW")
-        .doesNotContain("EDITORIAL_WRITE", "ACCOUNT_MANAGE");
+    var lecturerProfile = get("/me", lecturer, 200);
+    var studentProfile = get("/me", student, 200);
+    assertThat(lecturerProfile.path("roles").path(0).path("role_code").asText())
+        .isEqualTo("LECTURER");
+    assertThat(studentProfile.path("roles").path(0).path("role_code").asText())
+        .isEqualTo("STUDENT");
+    assertThat(lecturerProfile.path("permissions")).isEqualTo(studentProfile.path("permissions"));
     assertThat(get("/me", editor, 200).path("permissions").toString())
-        .contains(studentAccess, "EDITORIAL_REVIEW", "EDITORIAL_WRITE")
+        .contains(studentAccess, "EDITORIAL_REVIEW", "EDITORIAL_WRITE", "DOCUMENT_REVIEW")
         .doesNotContain("ACCOUNT_MANAGE");
     assertThat(get("/me", staff, 200).path("permissions").toString())
         .contains(studentAccess, "EDITORIAL_REVIEW", "EDITORIAL_WRITE", "ACCOUNT_MANAGE");
-    assertThat(get("/me", student, 200).path("permissions").toString())
+    assertThat(studentProfile.path("permissions").toString())
         .contains(studentAccess)
-        .doesNotContain("EDITORIAL_REVIEW");
+        .doesNotContain("EDITORIAL_READ", "EDITORIAL_REVIEW", "DOCUMENT_REVIEW");
 
     String cycle = createCycle();
     get("/editorial/admission-cycles/" + cycle, editor, 200);
-    get("/editorial/admission-cycles/" + cycle, lecturer, 200);
+    get("/editorial/admission-cycles/" + cycle, lecturer, 403);
+    get("/editorial/admission-cycles/" + cycle, student, 403);
+    String publication = "/editorial/documents/" + document + "/publication";
+    var source = Map.of("version_id", revision);
+    put(publication, source, lecturer, "\"publication-0\"", 403);
+    put(publication, source, student, "\"publication-0\"", 403);
+    put(publication, source, editor, "\"publication-0\"", 200);
     get("/admin/accounts", editor, 403);
     Map<String, Object> other =
         Map.of("campus_code", "TEST_HCM", "year", 2026, "round_code", "TEST_OTHER");

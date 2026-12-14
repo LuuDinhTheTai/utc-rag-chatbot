@@ -25,7 +25,7 @@ flowchart TD
         Worker -->|"HTML / PDF / DOCX Extractor"| Chunker["Structure-Aware Chunker (giữ bảng + sinh locator)"]
         Chunker -->|"Batch /api/embed (768-dim)"| Ollama["ai: Ollama (embeddinggemma + qwen3.5:4b)"]
         Worker -->|"Lưu document_chunks + chuyển PENDING / PUBLISHED"| DB
-        Lecturer["Cán bộ LECTURER duyệt xuất bản"] -->|"PUT /editorial/documents/{id}/publication"| DB
+        Reviewer["Editor hoặc Admin duyệt xuất bản"] -->|"PUT /editorial/documents/{id}/publication"| DB
     end
 
     subgraph OnlineRAG["2. Phân luồng Hội thoại, Truy xuất Lai & Trả lời Nhiều lượt (backend - Spring Boot)"]
@@ -72,7 +72,7 @@ Toàn bộ `document_chunks` phục vụ RAG đến từ hai nguồn thực tế
    - Trong một transaction ngắn có kiểm tra khớp `indexing_claim_token` và lease còn hạn: ghi toàn bộ `document_chunks` (gồm cả `locator`), kiểm chứng số lượng/vị trí liên tục `0..N-1`/không có vector null, rồi chuyển trạng thái **`INDEXING -> PENDING`**.
    - Nếu lỗi tạm thời (mạng/timeout Ollama) và còn lượt thử: lùi `indexing_lease_until` theo backoff để thử lại. Nếu lỗi vĩnh viễn (PDF scan dạng ảnh không có lớp văn bản, tệp hỏng, sai model hoặc hết số lần thử): dọn chunk dở dang và chuyển **`INDEXING -> FAILED`** kèm `indexing_error`.
 3. **Kiểm duyệt & Xuất bản (`DocumentService.publish`):**
-   - Cán bộ có quyền `DOCUMENT_REVIEW` (`LECTURER`) kiểm tra bản `PENDING` trên giao diện **Tài liệu RAG** (`Documents.tsx`) và bấm **Duyệt và xuất bản**.
+   - Cán bộ có quyền `DOCUMENT_REVIEW` (`EDITOR` hoặc `ADMIN`) kiểm tra bản `PENDING` trên giao diện **Tài liệu RAG** (`Documents.tsx`) và bấm **Duyệt và xuất bản**.
    - Backend kiểm tra bản ghi có `chunks > 0`, đúng `embedding_model`, URL chính thức hợp lệ và khớp `If-Match` ETag; chuyển bản cũ sang `ARCHIVED` và đánh dấu bản mới `status = 'PUBLISHED'`, `source_verified = true`.
 
 ### 2.2. Nhánh B — Thu thập tự động từ Website UTC (Live Crawler)
@@ -103,10 +103,10 @@ stateDiagram-v2
     INDEXING --> PENDING : Lập chỉ mục xong (PDF upload / auto_publish=false)
     INDEXING --> PUBLISHED : Lập chỉ mục xong (Crawler auto_publish=true)
     INDEXING --> FAILED : Lỗi vĩnh viễn (PDF scan rỗng, hỏng, vượt max attempts)
-    PENDING --> PUBLISHED : LECTURER duyệt & xuất bản
+    PENDING --> PUBLISHED : EDITOR / ADMIN duyệt & xuất bản
     PUBLISHED --> ARCHIVED : Có phiên bản mới thay thế hoặc URL bị xóa (404/410)
-    PUBLISHED --> REVOKED : LECTURER thu hồi nguồn (tự loại khỏi RAG ngay lập tức)
-    ARCHIVED --> PUBLISHED : LECTURER khôi phục bản có chunks hợp lệ
+    PUBLISHED --> REVOKED : EDITOR / ADMIN thu hồi nguồn (tự loại khỏi RAG ngay lập tức)
+    ARCHIVED --> PUBLISHED : EDITOR / ADMIN khôi phục bản có chunks hợp lệ
 ```
 
 > **Lưu ý về bản ghi tham chiếu seed:** Hai bản ghi `pipeline_key = 'utc-module-seed-2026'` và `'utc-score-conversion-2026'` được khởi tạo ở trạng thái `ARCHIVED`, `embedding_model = 'NONE'`, `0 chunks` chỉ để làm khóa ngoại cho các module dữ liệu (quy đổi điểm, học phí, hướng dẫn), không thuộc kho chỉ mục RAG và không thể xuất bản thành tài liệu RAG.
@@ -218,7 +218,7 @@ Triển khai trong `ChatQueryRepository.findHybridDocumentChunksForSend`, chỉ 
 - **Quản trị tài liệu RAG (`frontend/src/staff/Documents.tsx`):**
   - Tải lên PDF, tự động polling trạng thái mỗi 5 giây khi `INDEXING`, tự dừng khi chuyển `PENDING` hoặc `FAILED`.
   - Ẩn nút xuất bản đối với bản ghi lỗi (`FAILED`) và bản ghi tham chiếu không có chỉ mục (`embedding_model = 'NONE'`).
-  - Hỗ trợ `LECTURER` duyệt xuất bản (với khóa lạc quan `ETag` / `If-Match`) và thu hồi nguồn đã xác minh (`REVOKED`).
+  - Hỗ trợ `EDITOR` và `ADMIN` duyệt xuất bản (với khóa lạc quan `ETag` / `If-Match`) và thu hồi nguồn đã xác minh (`REVOKED`).
 - **Vận hành đồng bộ (`frontend/src/staff/Operations.tsx`):**
   - Hiển thị danh sách nguồn crawl, chu kỳ tự động, nút kích hoạt đồng bộ thủ công và lịch sử tác vụ kèm trạng thái tiếng Việt, thời điểm hoàn tất và chi tiết cảnh báo/lỗi.
 

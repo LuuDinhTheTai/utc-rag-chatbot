@@ -36,8 +36,8 @@ Hợp đồng cho sáu nhóm chức năng, dựa trên ERD v2 và kiến trúc D
 |---|---|
 | `GUEST` | Xem dữ liệu công khai, gửi chat và phản hồi, làm trắc nghiệm tạm, quy đổi điểm. |
 | `STUDENT` | Có quyền công khai và quản lý lịch sử, kết quả trắc nghiệm của chính tài khoản. |
-| `EDITOR` | Kế thừa quyền Giảng viên. Có thêm quyền tạo và sửa bản nháp, nộp tài liệu và quản lý danh mục ngành. |
-| `LECTURER` | Kế thừa quyền Sinh viên. Có thêm quyền đọc bản nháp, xác minh, xuất bản và thu hồi. |
+| `EDITOR` | Kế thừa quyền Giảng viên. Có thêm quyền biên tập, duyệt, xuất bản và thu hồi nội dung, nộp tài liệu và quản lý danh mục ngành. |
+| `LECTURER` | Có cùng quyền hiệu lực với Sinh viên và được gán theo mã vai trò riêng. |
 | `ADMIN` | Kế thừa quyền Editor. Có thêm quyền quản lý tài khoản, cấp vai trò và vận hành đồng bộ. |
 
 ### JWT và CSRF
@@ -163,13 +163,13 @@ Các thao tác dùng chung:
 |---|---|---:|---|
 | GET | `{base}` | 200 | Liệt kê mục theo năm, cơ sở và phạm vi vai trò. Có phân trang. |
 | POST | `{base}` | 201 | EDITOR tạo danh tính nghiệp vụ. ID công khai chỉ đọc được sau khi có bản đã duyệt. |
-| GET | `{base}/{item_id}` | 200 | EDITOR hoặc LECTURER xem mục và phiên bản đang công khai. |
-| GET | `{base}/{item_id}/versions` | 200 | EDITOR hoặc LECTURER xem các bản theo trạng thái. Có phân trang. |
+| GET | `{base}/{item_id}` | 200 | EDITOR hoặc ADMIN xem mục và phiên bản đang công khai. |
+| GET | `{base}/{item_id}/versions` | 200 | EDITOR hoặc ADMIN xem các bản theo trạng thái. Có phân trang. |
 | POST | `{base}/{item_id}/versions` | 201 | EDITOR gửi bản nháp và nhận `Location`, `ETag`. |
-| GET | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR hoặc LECTURER đọc bản chi tiết và `ETag`. |
+| GET | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR hoặc ADMIN đọc bản chi tiết và `ETag`. |
 | PUT | `{base}/{item_id}/versions/{version_id}` | 200 | EDITOR gửi toàn bộ nội dung nháp với `If-Match`. |
-| GET | `{base}/{item_id}/publication` | 200 | EDITOR hoặc LECTURER đọc trạng thái công khai và `ETag`. |
-| PUT | `{base}/{item_id}/publication` | 200 | LECTURER gửi `version_id` hoặc `null`, kèm `If-Match`. Backend đối chiếu nguồn trong cùng giao dịch. |
+| GET | `{base}/{item_id}/publication` | 200 | EDITOR hoặc ADMIN đọc trạng thái công khai và `ETag`. |
+| PUT | `{base}/{item_id}/publication` | 200 | EDITOR hoặc ADMIN gửi `version_id` hoặc `null`, kèm `If-Match`. Backend đối chiếu nguồn trong cùng giao dịch. |
 
 ### 3.9. Quản lý tài liệu RAG
 
@@ -178,14 +178,14 @@ Tài liệu mới dùng `multipart/form-data` với PDF tối đa 20 MiB. Phiên
 | Method | Endpoint | Thành công | Mô tả / quyền |
 |---|---|---:|---|
 | POST | `/editorial/programs` | 201 | Tạo ngành hoặc chuyên ngành trong danh mục. `EDITOR` · Gửi `ProgramCreate` · Trả `Program`. |
-| GET | `/editorial/programs/{program_id}` | 200 | Xem ngành trong danh mục biên tập. EDITOR hoặc LECTURER · Trả `Program`. |
-| GET | `/editorial/documents` | 200 | Xem tài liệu. EDITOR hoặc LECTURER · Trả `EditorialDocumentPage` · Lọc `campus_code`, `year`, `q`. |
+| GET | `/editorial/programs/{program_id}` | 200 | Xem ngành trong danh mục biên tập. EDITOR hoặc ADMIN · Trả `Program`. |
+| GET | `/editorial/documents` | 200 | Xem tài liệu. EDITOR hoặc ADMIN · Trả `EditorialDocumentPage` · Lọc `campus_code`, `year`, `q`. |
 | POST | `/editorial/document-revisions` | 202 | Nộp PDF và tạo phiên bản tài liệu. `EDITOR` · Gửi `DocumentUpload` · Trả `DocumentRevision`. |
-| GET | `/editorial/document-revisions/{revision_id}` | 200 | Xem trạng thái xử lý tài liệu. EDITOR hoặc LECTURER · Trả `DocumentRevision`. |
-| GET | `/editorial/documents/{document_id}/revisions` | 200 | Xem lịch sử phiên bản của tài liệu. EDITOR hoặc LECTURER · Trả `DocumentRevisionPage` · Lọc `campus_code`, `year`, `status`. |
-| GET | `/editorial/documents/{document_id}/publication` | 200 | Xem bản tài liệu RAG đang công khai. EDITOR hoặc LECTURER · Trả `PublicationState`. |
-| PUT | `/editorial/documents/{document_id}/publication` | 200 | Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. `LECTURER` · Gửi `PublicationChange` · Trả `PublicationState`. |
-| PUT | `/editorial/document-revisions/{revision_id}/revocation` | 200 | Thu hồi nguồn tài liệu đã xác minh. `LECTURER` · Gửi `SourceRevocation` · Trả `DocumentRevision`. |
+| GET | `/editorial/document-revisions/{revision_id}` | 200 | Xem trạng thái xử lý tài liệu. EDITOR hoặc ADMIN · Trả `DocumentRevision`. |
+| GET | `/editorial/documents/{document_id}/revisions` | 200 | Xem lịch sử phiên bản của tài liệu. EDITOR hoặc ADMIN · Trả `DocumentRevisionPage` · Lọc `campus_code`, `year`, `status`. |
+| GET | `/editorial/documents/{document_id}/publication` | 200 | Xem bản tài liệu RAG đang công khai. EDITOR hoặc ADMIN · Trả `PublicationState`. |
+| PUT | `/editorial/documents/{document_id}/publication` | 200 | Đặt hoặc gỡ bản tài liệu công khai khỏi RAG. `EDITOR` hoặc `ADMIN` · Gửi `PublicationChange` · Trả `PublicationState`. |
+| PUT | `/editorial/document-revisions/{revision_id}/revocation` | 200 | Thu hồi nguồn tài liệu đã xác minh. `EDITOR` hoặc `ADMIN` · Gửi `SourceRevocation` · Trả `DocumentRevision`. |
 
 ### 3.10. Vận hành crawler
 
@@ -518,7 +518,7 @@ HTTP `422` · `application/problem+json`
 - Hội thoại của tài khoản khác trả `404`.
 - Phiên khách hết hạn trả `401` sau khi cookie mất hiệu lực.
 - Yêu cầu ghi với CSRF sai trả `403`.
-- `LECTURER` có quyền duyệt. Yêu cầu tạo bản nháp của vai trò này nhận `403`.
+- `EDITOR` và `ADMIN` có quyền duyệt. `LECTURER` và `STUDENT` nhận `403` khi truy cập các API biên tập.
 - Quyền biên tập và duyệt áp dụng cho dữ liệu của mọi cơ sở.
 - Phiên cũ mất hiệu lực sau khi thu hồi quyền hoặc khóa tài khoản.
 - Thu hồi nguồn làm mất khả dụng dữ liệu phụ thuộc ở cả API công khai, RAG và quy đổi điểm.
