@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,6 +17,19 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class RagQueryAnalyzer {
+
+  static final int MAX_CONTEXT_MESSAGES = 6;
+
+  private final ConversationIntentClassifier intentClassifier;
+
+  public RagQueryAnalyzer() {
+    this(new ConversationIntentClassifier());
+  }
+
+  @Autowired
+  public RagQueryAnalyzer(ConversationIntentClassifier intentClassifier) {
+    this.intentClassifier = Objects.requireNonNull(intentClassifier, "intentClassifier");
+  }
 
   private static final Pattern PROGRAM_CODE =
       Pattern.compile("(?iu)\\b(7\\d{6}(?:\\s+QT\\d*|\\s*-\\s*[A-ZĐ]{2,5})?)\\b");
@@ -105,9 +119,10 @@ public class RagQueryAnalyzer {
   }
 
   public List<Map<String, String>> formatHistoryForChat(List<Map<String, Object>> recentMessages) {
-    if (recentMessages == null || recentMessages.isEmpty()) return List.of();
+    List<Map<String, Object>> filtered = filterKnowledgeMessages(recentMessages);
+    if (filtered.isEmpty()) return List.of();
     List<Map<String, String>> turns = new ArrayList<>();
-    for (var row : recentMessages) {
+    for (var row : filtered) {
       String author = Objects.toString(row.get("author_type"), "");
       String body = Objects.toString(row.get("body"), "").trim();
       if (body.isEmpty()) continue;
@@ -116,19 +131,49 @@ public class RagQueryAnalyzer {
       if (body.length() > 600) body = body.substring(0, 600) + "…";
       turns.add(Map.of("role", role, "content", body));
     }
+    if (turns.size() > MAX_CONTEXT_MESSAGES) {
+      return new ArrayList<>(turns.subList(turns.size() - MAX_CONTEXT_MESSAGES, turns.size()));
+    }
     return turns;
   }
 
   private List<String> extractPriorUserQuestions(List<Map<String, Object>> recentMessages) {
-    if (recentMessages == null || recentMessages.isEmpty()) return List.of();
+    List<Map<String, Object>> filtered = filterKnowledgeMessages(recentMessages);
+    if (filtered.isEmpty()) return List.of();
     List<String> userTurns = new ArrayList<>();
-    for (var row : recentMessages) {
+    for (var row : filtered) {
       if ("USER".equals(row.get("author_type"))) {
         String body = Objects.toString(row.get("body"), "").trim();
         if (!body.isEmpty()) userTurns.add(body);
       }
     }
     return userTurns;
+  }
+
+  private List<Map<String, Object>> filterKnowledgeMessages(
+      List<Map<String, Object>> recentMessages) {
+    if (recentMessages == null || recentMessages.isEmpty()) return List.of();
+    List<Map<String, Object>> filtered = new ArrayList<>();
+    boolean skipNextAssistant = false;
+    for (var row : recentMessages) {
+      String author = Objects.toString(row.get("author_type"), "");
+      String body = Objects.toString(row.get("body"), "").trim();
+      if ("USER".equals(author)) {
+        if (intentClassifier.classify(body).isConversational()) {
+          skipNextAssistant = true;
+          continue;
+        }
+        skipNextAssistant = false;
+        filtered.add(row);
+      } else if ("ASSISTANT".equals(author)) {
+        if (skipNextAssistant) {
+          skipNextAssistant = false;
+          continue;
+        }
+        filtered.add(row);
+      }
+    }
+    return filtered;
   }
 
   private boolean isFollowUpQuestion(String question, List<String> priorUserQuestions) {

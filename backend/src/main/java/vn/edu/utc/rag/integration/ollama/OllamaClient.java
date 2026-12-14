@@ -3,9 +3,11 @@ package vn.edu.utc.rag.integration.ollama;
 import java.net.SocketTimeoutException;
 import java.net.http.*;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.*;
+import vn.edu.utc.rag.config.properties.GroqProperties;
 import vn.edu.utc.rag.config.properties.OllamaProperties;
 import vn.edu.utc.rag.exception.ApiException;
 
@@ -14,10 +16,20 @@ public class OllamaClient {
 
   private final RestClient client;
 
+  private final RestClient groqClient;
+
   private final OllamaProperties properties;
 
+  private final GroqProperties groqProperties;
+
   public OllamaClient(OllamaProperties properties) {
+    this(properties, new GroqProperties("ollama", null, "", ""));
+  }
+
+  @Autowired
+  public OllamaClient(OllamaProperties properties, GroqProperties groqProperties) {
     this.properties = properties;
+    this.groqProperties = groqProperties;
     var factory =
         new JdkClientHttpRequestFactory(
             HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
@@ -27,6 +39,16 @@ public class OllamaClient {
             .baseUrl(properties.baseUrl().toString())
             .requestFactory(factory)
             .build();
+    if (groqProperties != null && groqProperties.isEnabled()) {
+      groqClient =
+          RestClient.builder()
+              .baseUrl(groqProperties.effectiveBaseUrl().toString())
+              .defaultHeader("Authorization", "Bearer " + groqProperties.apiKey().trim())
+              .requestFactory(factory)
+              .build();
+    } else {
+      groqClient = null;
+    }
   }
 
   @SuppressWarnings("unchecked")
@@ -81,8 +103,12 @@ public class OllamaClient {
             "user",
             "content",
             "Các trích đoạn nguồn đã xác minh:\n" + context + "\nCâu hỏi hiện tại: " + question));
+    if (groqClient != null) {
+      return answerViaGroq(messages);
+    }
     var result =
         call(
+            client,
             "/api/chat",
             Map.of(
                 "model",
@@ -102,10 +128,39 @@ public class OllamaClient {
     return s;
   }
 
-  @SuppressWarnings("unchecked")
+  private String answerViaGroq(List<Map<String, String>> messages) {
+    var result =
+        call(
+            groqClient,
+            "/chat/completions",
+            Map.of(
+                "model",
+                groqProperties.effectiveModel(),
+                "temperature",
+                0.1,
+                "max_completion_tokens",
+                1024,
+                "messages",
+                messages));
+    if (!(result.get("choices") instanceof List<?> choices)
+        || choices.isEmpty()
+        || !(choices.getFirst() instanceof Map<?, ?> choice)
+        || !(choice.get("message") instanceof Map<?, ?> m)
+        || !(m.get("content") instanceof String s)
+        || s.isBlank()) {
+      throw new ApiException(503, "SERVICE_UNAVAILABLE", "AI returned no answer.");
+    }
+    return s.trim();
+  }
+
   private Map<String, Object> call(String path, Map<String, Object> body) {
+    return call(client, path, body);
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> call(RestClient targetClient, String path, Map<String, Object> body) {
     try {
-      var result = client.post().uri(path).body(body).retrieve().body(Map.class);
+      var result = targetClient.post().uri(path).body(body).retrieve().body(Map.class);
       if (result == null) throw new IllegalArgumentException();
       return result;
     } catch (Exception e) {

@@ -28,15 +28,19 @@ flowchart TD
         Lecturer["Cán bộ LECTURER duyệt xuất bản"] -->|"PUT /editorial/documents/{id}/publication"| DB
     end
 
-    subgraph OnlineRAG["2. Truy xuất Lai & Trả lời Nhiều lượt (backend - Spring Boot)"]
+    subgraph OnlineRAG["2. Phân luồng Hội thoại, Truy xuất Lai & Trả lời Nhiều lượt (backend - Spring Boot)"]
         User["Thí sinh / Sinh viên (Chat.tsx)"] -->|"POST /api/v1/conversations/{id}/messages"| ChatSvc["ChatService (phi giao dịch khi gọi AI)"]
-        ChatSvc -->|"Đọc 6 tin nhắn gần nhất"| DB
-        ChatSvc -->|"Phân tích mã ngành, cơ sở, năm & mở rộng nối tiếp"| Analyzer["RagQueryAnalyzer"]
+        ChatSvc -->|"Phân loại xã giao / chức năng bot"| Router["ConversationIntentClassifier"]
+        Router -->|"GREETING / THANKS / GOODBYE / BOT_*"| Canned["ConversationResponseProvider (không gọi AI/RAG)"]
+        Canned -->|"saveConversationalReply (ANSWERED, citations=[])"| Persist["ChatPersistenceService"]
+        Router -->|"KNOWLEDGE_QUERY"| DBRead["Đọc tối đa 20 tin nhắn gần nhất"]
+        DBRead --> DB
+        DBRead -->|"Lọc lượt xã giao, trích mã ngành/cơ sở/năm & nối tiếp"| Analyzer["RagQueryAnalyzer"]
         Analyzer -->|"POST /api/embed"| Ollama
         ChatSvc -->|"Hybrid RRF (HNSW + unaccent FTS + exact code)"| Repo["ChatQueryRepository"]
         Repo <-->|"Top <= 5 chunks (PUBLISHED & source_verified)"| DB
-        ChatSvc -->|"POST /api/chat (prompt bám nguồn + lịch sử)"| Ollama
-        ChatSvc -->|"Khóa hội thoại, kiểm tra lại nguồn & lưu citations"| Persist["ChatPersistenceService"]
+        ChatSvc -->|"POST /api/chat (prompt bám nguồn + <= 6 msg chuyên môn)"| Ollama
+        ChatSvc -->|"Khóa hội thoại, kiểm tra lại nguồn & lưu citations"| Persist
         Persist --> DB
     end
 ```
@@ -117,32 +121,47 @@ Luồng xử lý một lượt hỏi đáp tại `POST /api/v1/conversations/{id
 sequenceDiagram
     participant UI as Frontend (Chat.tsx)
     participant Svc as ChatService (No Tx)
+    participant Rtr as ConversationIntentClassifier
     participant An as RagQueryAnalyzer
     participant Repo as ChatQueryRepository (Short Read Tx)
     participant AI as OllamaClient (ai:11434)
     participant Store as ChatPersistenceService (Short Write Tx)
 
     UI->>Svc: POST /conversations/{id}/messages (client_message_id, content)
-    Svc->>Store: replay(conversation, client_message_id, content)
+    Svc->>Store: ownership, validation, replay(), rate limit
     alt Trùng client_message_id
         Store-->>UI: 200 OK (trả lại cặp tin nhắn đã lưu) hoặc 409 Conflict (nếu đổi nội dung)
     end
-    Svc->>Repo: countPublishedVerifiedRevisions() & findRecentMessagesForSend(id, 6)
-    Svc->>An: analyze(question, recentMessages)
-    An-->>Svc: RetrievalPlan(embeddingQuery, lexicalQuery, code1, code2, campusHint, yearHint)
-    Svc->>AI: POST /api/embed (embeddingQuery) [Không giữ DB connection]
-    AI-->>Svc: vector(768)
-    Svc->>Repo: findHybridDocumentChunksForSend(vector, lex, code1, code2, campus, year)
-    Repo-->>Svc: Top <= 5 chunks đa dạng nguồn
-    alt chunks rỗng (không vượt ngưỡng bằng chứng)
-        Svc->>Store: save(..., status=INSUFFICIENT_EVIDENCE)
-    else có chunks đạt chuẩn
-        Svc->>AI: POST /api/chat (system prompt + history <= 6 msgs + [Nguồn #] + question)
-        AI-->>Svc: Câu trả lời tiếng Việt bám nguồn
-        Svc->>Store: Lock hội thoại (FOR UPDATE), xác minh lại revisions PUBLISHED & lưu USER/ASSISTANT + citations
+    Svc->>Rtr: classify(question)
+    alt Lượt xã giao / hỏi chức năng bot (GREETING, THANKS, GOODBYE, BOT_IDENTITY, BOT_CAPABILITIES)
+        Svc->>Store: saveConversationalReply(..., status=ANSWERED, citations=[])
+        Store-->>UI: 201 Created (không gọi Ollama hay Hybrid Search)
+    else KNOWLEDGE_QUERY (bao gồm câu xã giao kèm câu hỏi tuyển sinh)
+        Svc->>Repo: countPublishedVerifiedRevisions() & findRecentMessagesForSend(id, 20)
+        Svc->>An: analyze(question, recentMessages) [lọc bỏ lượt xã giao thuần túy]
+        An-->>Svc: RetrievalPlan(embeddingQuery, lexicalQuery, code1, code2, campusHint, yearHint)
+        Svc->>AI: POST /api/embed (embeddingQuery) [Không giữ DB connection]
+        AI-->>Svc: vector(768)
+        Svc->>Repo: findHybridDocumentChunksForSend(vector, lex, code1, code2, campus, year)
+        Repo-->>Svc: Top <= 5 chunks đa dạng nguồn
+        alt chunks rỗng (không vượt ngưỡng bằng chứng)
+            Svc->>Store: save(..., status=INSUFFICIENT_EVIDENCE)
+        else có chunks đạt chuẩn
+            Svc->>AI: POST /api/chat (system prompt + history <= 6 msgs chuyên môn + [Nguồn #] + question)
+            AI-->>Svc: Câu trả lời tiếng Việt bám nguồn
+            Svc->>Store: Lock hội thoại (FOR UPDATE), xác minh lại revisions PUBLISHED & lưu USER/ASSISTANT + citations
+        end
+        Store-->>UI: 201 Created (user_message + assistant_message + citations có locator)
     end
-    Store-->>UI: 201 Created (user_message + assistant_message + citations có locator)
 ```
+
+### 3.0. Phân luồng Hội thoại Xã giao (`ConversationIntentClassifier` & `ConversationResponseProvider`)
+
+Đặt tại `backend/src/main/java/vn/edu/utc/rag/service/chat/`, thực thi trong `ChatService.send()` ngay sau bước kiểm tra quyền sở hữu hội thoại, validate dữ liệu, kiểm tra replay (`client_message_id`) và rate limit — trước khi kiểm tra `document_revisions` hay gọi Ollama:
+
+- **6 nhóm ý định (`ConversationIntent`):** `GREETING`, `THANKS`, `GOODBYE`, `BOT_IDENTITY`, `BOT_CAPABILITIES`, và mặc định `KNOWLEDGE_QUERY`.
+- **Khớp toàn câu nghiêm ngặt (rule-based):** chuẩn hóa bỏ dấu tiếng Việt (`đ -> d`), không phân biệt hoa/thường, bỏ emoji/dấu câu thừa và chỉ nhận diện khi **toàn bộ tin nhắn** là câu xã giao hoặc hỏi thông tin/chức năng bot. Mọi câu pha trộn (ví dụ *"Xin chào, chỉ tiêu ngành 7480201 năm 2026?"* hoặc *"Cảm ơn bạn, thế còn học phí thì sao?"*) và mọi trường hợp mơ hồ đều đi vào `KNOWLEDGE_QUERY`.
+- **Không phá vỡ strict-RAG & API contract:** nhánh xã giao không gọi `OllamaClient`, không truy vấn `document_chunks`, lưu qua `ChatPersistenceService.saveConversationalReply()` với `answer_status = 'ANSWERED'` và `citations = []`, vẫn giữ khóa hội thoại `FOR UPDATE`, idempotency replay (HTTP `200`), kiểm tra xung đột `client_message_id` (HTTP `409`) và lịch sử hội thoại đầy đủ để người dùng xem lại.
 
 ### 3.1. Phân tích Truy vấn & Hội thoại Nhiều lượt Không tốn LLM phụ (`RagQueryAnalyzer`)
 
@@ -154,8 +173,9 @@ sequenceDiagram
   - Phương thức / kỳ thi: `PT1..PT6`, `HSA`, `TSA`, `ĐGNL`, `ĐGTD`, `IELTS`
   - Tổ hợp môn: `A00`, `A01`, `C01`, `D01`, `D07`, `X06`, `V00`...
   - Năm tuyển sinh (`2020..2035`) và cơ sở (`GHA` cho Hà Nội / cơ sở chính; `GSA` cho Phân hiệu TP.HCM / UTC2; nếu câu hỏi so sánh cả 2 cơ sở thì giữ trung lập `""`).
-- **Mở rộng câu hỏi nối tiếp (Contextual Carry-over):**
-  - Đọc tối đa **6 tin nhắn gần nhất** (3 lượt trao đổi) trong hội thoại.
+- **Mở rộng câu hỏi nối tiếp & Bảo toàn ngữ cảnh qua lượt xã giao (Contextual Carry-over):**
+  - Đọc tối đa **20 tin nhắn gần nhất** (có giới hạn cứng, không đọc vô hạn), dùng chung `ConversationIntentClassifier` để loại bỏ các cặp lượt xã giao thuần túy (tin nhắn người dùng thuộc nhóm xã giao và câu trả lời kế tiếp của trợ lý) trước khi chọn `anchorTurn` và cắt gọn lại tối đa **6 tin nhắn chuyên môn gần nhất** để gửi cho LLM.
+  - Nhờ đó, chuỗi *"Chỉ tiêu ngành 7480201 năm 2026?" → "Cảm ơn bạn!" → "Thế học phí thì sao?"* vẫn kế thừa đúng mã ngành `7480201` và năm `2026`, trong khi toàn bộ lịch sử gốc vẫn được giữ nguyên trong cơ sở dữ liệu cho giao diện người dùng.
   - Nếu câu hỏi hiện tại mang tính nối tiếp/tỉnh lược (*"còn học phí thì sao?"*, *"ngành đó xét tổ hợp nào?"*, *"thế điểm chuẩn?"* hoặc ngắn ≤ 8 từ và không có mã ngành riêng), bộ phân tích tự động kế thừa câu hỏi chủ thể gần nhất vào `embeddingQuery`, `lexicalQuery`, `exactCode`, `campusHint` và `yearHint` (vẫn giữ nguyên văn câu hỏi gốc của người dùng để lưu và hiển thị).
 - **Xây dựng truy vấn từ khóa không dấu:** chuẩn hóa Unicode NFD (bỏ dấu tiếng Việt, `đ -> d`), lọc stop-words thông dụng và nối các từ khóa cốt lõi bằng toán tử `OR` để đưa vào `websearch_to_tsquery('simple', public.immutable_unaccent(:lex))`.
 

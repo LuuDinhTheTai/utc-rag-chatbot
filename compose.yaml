@@ -24,6 +24,10 @@ services:
       SLM_MODEL: ${SLM_MODEL:-qwen3.5:4b}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma:300m-qat-q4_0}
       EMBEDDING_DIMENSION: "768"
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
       JWT_SECRET: ${JWT_SECRET:?Set a random JWT_SECRET with at least 32 bytes}
       CURSOR_SECRET: ${CURSOR_SECRET:?Set a random CURSOR_SECRET with at least 32 characters}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}

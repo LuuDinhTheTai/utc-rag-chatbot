@@ -70,6 +70,28 @@ public class ChatPersistenceService {
       String answer,
       List<Map<String, Object>> chunks,
       HttpServletRequest req) {
+    String answerStatus = chunks.isEmpty() ? "INSUFFICIENT_EVIDENCE" : "ANSWERED";
+    return saveTurn(conversation, clientId, question, answer, chunks, answerStatus, req);
+  }
+
+  @Transactional
+  public Map<String, Object> saveConversationalReply(
+      UUID conversation,
+      UUID clientId,
+      String question,
+      String answer,
+      HttpServletRequest req) {
+    return saveTurn(conversation, clientId, question, answer, List.of(), "ANSWERED", req);
+  }
+
+  private Map<String, Object> saveTurn(
+      UUID conversation,
+      UUID clientId,
+      String question,
+      String answer,
+      List<Map<String, Object>> chunks,
+      String answerStatus,
+      HttpServletRequest req) {
     findConversationsForSave(Map.of("id", conversation));
     access.own("conversations", conversation, req);
     var replay = replay(conversation, clientId, question);
@@ -92,7 +114,7 @@ public class ChatPersistenceService {
             "body",
             answer,
             "status",
-            chunks.isEmpty() ? "INSUFFICIENT_EVIDENCE" : "ANSWERED",
+            answerStatus,
             "reply",
             clientId));
     int n = 0;

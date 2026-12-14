@@ -26,7 +26,7 @@ import vn.edu.utc.rag.persistence.repository.query.ChatQueryRepository;
 @Service
 public class ChatService {
 
-  private static final int RECENT_HISTORY_MESSAGES = 6;
+  private static final int RECENT_HISTORY_FETCH_LIMIT = 20;
 
   private final Access access;
 
@@ -40,6 +40,10 @@ public class ChatService {
 
   private final RagQueryAnalyzer analyzer;
 
+  private final ConversationIntentClassifier intentClassifier;
+
+  private final ConversationResponseProvider responseProvider;
+
   public ChatService(
       Access access,
       PageRequestFactory pages,
@@ -47,6 +51,8 @@ public class ChatService {
       OllamaClient ai,
       RateLimits limits,
       RagQueryAnalyzer analyzer,
+      ConversationIntentClassifier intentClassifier,
+      ConversationResponseProvider responseProvider,
       ChatQueryRepository repository,
       EntityMapper views,
       ConversationsRepository conversationsJpa,
@@ -59,6 +65,8 @@ public class ChatService {
     this.ai = ai;
     this.limits = limits;
     this.analyzer = analyzer;
+    this.intentClassifier = intentClassifier;
+    this.responseProvider = responseProvider;
     this.repository = repository;
     this.views = views;
     this.conversationsJpa = conversationsJpa;
@@ -135,9 +143,15 @@ public class ChatService {
     var replay = store.replay(c, client, question);
     if (replay != null) return new ChatTurnResult(replay, true);
     limits.hit("chat:" + access.caller(req), 10, Duration.ofMinutes(1));
+    ConversationIntent intent = intentClassifier.classify(question);
+    if (intent.isConversational()) {
+      String answer = responseProvider.replyFor(intent);
+      var result = store.saveConversationalReply(c, client, question, answer, req);
+      return new ChatTurnResult(result.get("turn"), Boolean.TRUE.equals(result.get("replayed")));
+    }
     var available = findDocumentRevisionsForSend(Map.of());
     List<Map<String, Object>> recentMessages =
-        repository.findRecentMessagesForSend(c, RECENT_HISTORY_MESSAGES);
+        repository.findRecentMessagesForSend(c, RECENT_HISTORY_FETCH_LIMIT);
     List<Map<String, Object>> chunks = List.of();
     if (Long.parseLong(available.get("n").toString()) > 0) {
       var plan = analyzer.analyze(question, recentMessages);
